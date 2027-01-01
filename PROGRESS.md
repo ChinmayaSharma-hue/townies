@@ -5,7 +5,7 @@ A name means somebody is working on it. "free" means anybody can take it.
 
 | Area | State | Who has it | Next | Notes |
 |---|---|---|---|---|
-| Economy (engine/) | New version in, tested. Quiet towns near target; growth, many products and the share pump still open | chiraglokesh23-stack | make each extra product line cost more, then big employers' losses in a boom | build/economy (replaces market, policy, lab) |
+| Economy (engine/) | New version in, tested. Quiet towns near target; branches, exports, return-based trophy and an earlier exchange added. Years 4 and 5 of a fast-growing town are weak | free | a branch button on the desk, then big employers' losses in a boom | build/economy (replaces market, policy, lab) |
 | 3D town (main view) | Works for two players, 60 to 1,000 homes | free | play each month out as a short scene | build/town3d |
 | Flat map (second view) | Works for both players, 60 to 1,000 homes. web/town3d depends on its files | free | look at finished schools and theatres on it | build/map |
 | Desk and exchange | Playable, checked as both players | free | follow research, buybacks, a second share sale and train sales through a month; company names need an engine decision first | build/screens |
