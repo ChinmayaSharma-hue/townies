@@ -5,6 +5,7 @@
   python3 tools/dev.py check          the checks to run before handing over
   python3 tools/dev.py test ...       tests/run.py with the same arguments
   python3 tools/dev.py shot ...       tools/shot.py with the same arguments
+  python3 tools/dev.py deploy ...     put the game on a shared computer for two players far apart: see the top of tools/deploy.py
   python3 tools/dev.py run FILE ...   any other Python script of ours
 play needs no setup."""
 import functools, http.server, os, pathlib, subprocess, sys
@@ -32,6 +33,7 @@ def main(a):
     if what == 'check': return call('tests/run.py', '--t=120', '-j', '3', *CHECKS)
     if what == 'test': return call('tests/run.py', *rest)
     if what == 'shot': return call('tools/shot.py', *rest)
+    if what == 'deploy': return subprocess.call([sys.executable, str(R / 'tools/deploy.py'), *rest])
     if what == 'run' and rest: return call(*rest)
     print(__doc__); return 0 if what in ('', 'help') else 2
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

@@ -16,7 +16,8 @@ A name means somebody is working on it. "free" means anybody can take it.
 | Town hall | Works, with gaps | free | tariffs, placing streets | build/council |
 | Theatre | Plays can be read on one screen | free | the shared show | build/theatre |
 | Sound | Written, nobody has listened | free | measure levels, then listen | build/sound |
-| Online server | Written, never run | free | start server/local.py, tests | build/server |
+| Online play (server/home.py) | Works for two separate browsers in tests. Running on a private Tailscale machine, whose owner still has to open port 8710 to the players | free | play from two homes once the port is open | build/server/HANDOFF.md |
+| Cloudflare server (worker.js, town.js, local.py) | Written, never run. Not needed while home.py is used | free | decide whether to keep it | build/server |
 
 ## Waiting for a person
 - What the two cats looked like, and how CR annoyed Chappy.

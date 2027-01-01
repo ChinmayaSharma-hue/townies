@@ -19,7 +19,8 @@ Node is optional. Progress in the game is kept in your browser only, so nobody e
 | web/index.html, host.*, town.js | main page, and the one running town every screen shares | docs/HOST.md |
 | web/places/, and web/map, screens, council, cafe, rooms, theatre, story, sound | what you see | docs/PLACES.md, docs/SCREENS.md |
 | web/town3d/ | the main view: the town in 3D. Uses web/map/ for where things stand | build/town3d/HANDOFF.md |
-| server/ | the online version, not yet run | build/server/HANDOFF.md |
+| server/home.py, web/store-online.js | playing from two computers | build/server/HANDOFF.md |
+| server/ (the rest) | an older Cloudflare version, never run | build/server/HANDOFF.md |
 | tests/, tools/ | checks, screenshots, dev.py | the top of each file |
 | build/AREA/ | each area's HANDOFF.md, test scripts and pictures. Old engine copies here are history: the live one is engine/ | |
 | PLAN.md | the whole design | |
