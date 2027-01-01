@@ -33,6 +33,7 @@ export const K = {
   slackU: .09,                             // once 9% are out of work nobody raises an offer: there are people enough
   bid: .004, bidTop: 1.1,                  // a month with an empty post adds 0.4% to the offer, up to 1.2%, and never more than 10% above the going rate
   safe: 1.25,                              // a shop keeps this many months of wages and materials before it spends on anything else
+  branch: { cost: 1800000, rent: .8, hours: 55, max: 12 },      // opening a branch: fitting-out, rent against the main shop's, hours a month behind its counter
   margin: .05, anchorGrow: .03, open: .13, sinkMonths: 2,
 };
 const num = (v, lo, hi, or) => { v = typeof v === 'number' ? v : NaN; return Number.isFinite(v) ? clamp(v, lo, hi) : or; };
@@ -44,12 +45,19 @@ const wageBill = (S, f) => { let t = 0; for (const s of staffOf(S, f.id)) t += s
 const float = (S, f) => wageBill(S, f) + (f.mem.mats || 0);
 const paper = S => S.firms.paper && S.firms.paper.alive ? 'paper' : 'w:away';
 
+// ---- Branches ----
+// A second shop in another part of town. People buy more from a place on their own street (shop.js measures from the nearest one). It costs money
+// to fit out, rent every month, and somebody has to stand behind the counter. d = the district's id.
+export function branchQuote(S, f, d) { const at = S.map.districts.find(q => q.id === d), homes = at ? S.homes.filter(k => k.d === d && k.hh).length : 0, have = f.branches || []; const why = !at ? 'There is no such part of town.' : at.zone === 'works' ? 'Nobody lives there.' : have.some(b => b.d === d) ? 'You are there already.' : have.length >= K.branch.max ? 'That is as many as one company can look after.' : null; return { ok: !why, why, cost: Math.round(K.branch.cost * P(S)), rent: Math.round(K.rent * K.branch.rent * P(S)), hours: K.branch.hours, homes, name: at?.name }; }
+export function openBranch(S, f, d) { const q = branchQuote(S, f, d); if (!q.ok || bal(S, f.id) < q.cost) return false; const at = S.map.districts.find(x => x.id === d); buyPlant(S, f, 'w:sootley', Math.round(q.cost * .5)); spend(S, f, 'w:away', Math.round(q.cost * .5), 'fees', 'branch-opening'); (f.branches ||= []).push({ d, x: at.x, y: at.y, since: S.t }); say(S, 'open', `${f.name} opened a branch in ${at.name}.`, { firm: f.id }); return true; }
+export function closeBranch(S, f, d) { const n = f.branches?.length || 0; if (!n) return false; f.branches = f.branches.filter(b => b.d !== d); return f.branches.length < n; }
+
 // ---- What a firm can make, and what a thing costs ----
 export function capacity(S, f) {
   const st = staffOf(S, f.id); const boss = f.founder ? 1.1 : f.kind === 'shop' ? K.keeper : 0; let raw = HOURS * boss; for (const s of st) raw += HOURS * s.p.skill; const heads = st.length + (boss ? 1 : 0);
   const k = heads ? f.plant / heads : 0, [lo, up] = f.kind === 'anchor' ? K.bulk : [K.bare, K.gain], factor = (lo + up * (1 - Math.exp(-k / (K.half * P(S))))) / (f.mem.slow || 1);
-  const mind = f.products.length && f.kind !== 'shop' ? Math.min(raw * .5, (f.founder && !st.length ? 15 : K.mind) + K.line * (f.products.length - 1)) : f.kind === 'shop' ? Math.min(raw * .3, K.lineShop * Math.max(0, f.products.length - 1)) : 0;
-  return { raw, heads, factor, hours: Math.max(0, raw - mind) * factor, used: f.mem.used || 0 };
+  const mind = K.branch.hours * (f.branches?.length || 0) + (f.products.length && f.kind !== 'shop' ? Math.min(raw * .5, (f.founder && !st.length ? 15 : K.mind) + K.line * (f.products.length - 1)) : f.kind === 'shop' ? Math.min(raw * .3, K.lineShop * Math.max(0, f.products.length - 1)) : 0);
+  return { raw, heads, factor, hours: Math.max(raw * .25, raw - mind) * factor, used: f.mem.used || 0 };
 }
 // hoursEach(S, f, p). The older hoursEach(f, p) still works, but then leaves out any law on opening hours.
 export const hoursEach = (S, f, p) => { if (!p) { p = f; f = S; S = null; } return CATS[p.cat].hrs * hrsQ(p.q) * (f.mem.lean || 1) / (S ? 1 - clamp(law(S, 'hours', p.cat), 0, .6) : 1); };      // shorter opening hours: less gets sold per person
@@ -88,6 +96,7 @@ function player(S, f, d) {
   for (const id of Object.keys(pr).slice(0, 40)) { const p = own(id), x = pr[id]; if (!p || !x || typeof x !== 'object') continue; const base = CATS[p.cat].base * P(S); p.price = Math.round(num(x.price, 1, base * 40, p.price)); if (x.make === 'auto') p.auto = 1; else if (num(x.make, 0, 1e6, -1) >= 0) { p.make = Math.floor(num(x.make, 0, 1e6, 0)); p.auto = 0; } p.ads = Math.round(num(x.ads, 0, 1e9, p.ads)); if (num(x.q, 1, 10, 0)) p.goal = num(x.q, 1, 10, p.q);
     if (x.export && typeof x.export === 'object') { p.export = {}; for (const t in S.world.neigh) { const e = num(x.export[t], 0, base * 40, 0); if (e) p.export[t] = Math.round(e); } } }
   for (const o of Array.isArray(d.new) ? d.new.slice(0, K.newAMonth) : []) launch(S, f, o);
+  for (const id of [].concat(d.branch ?? []).slice(0, 3)) openBranch(S, f, id); for (const id of [].concat(d.closeBranch ?? []).slice(0, 12)) closeBranch(S, f, id);
   let left = 3; const pi = d.pitch && typeof d.pitch === 'object' ? d.pitch : {}; for (const id of Object.keys(pi).slice(0, 20)) { const p = own(id) || S.products[f.products.find(q => S.products[q].born === S.t && S.products[q].name === id)], v = Math.min(left, num(pi[id], 0, 3, 0)); if (p && v) { p.buzz = Math.max(p.buzz, v); left -= v; } }
   f.jobs = Math.round(num(d.jobs, 0, 500, f.jobs)); f.wage = Math.round(num(d.wage, S.council.minWage || 0, WAGE * 6 * P(S), Math.max(f.wage, S.council.minWage || 0)));
   const mach = num(d.plant, 0, 1e12, 0); if (mach) buyPlant(S, f, 'w:sootley', mach);
@@ -190,7 +199,7 @@ export function produce(S) {
     const f = S.firms[id]; if (!f.alive) continue; const cap = capacity(S, f), M = f.mem; if (M.slow === undefined) ready(S, f);
     if (f.kind !== 'power') spend(S, f, S.firms.power ? 'power' : 'w:away', Math.min(f.plant, 6e9) * .0018 + sale(last(f)[0] || {}) * .008, 'power', 'bill:power');
     if (!f.products.length) { M.out = Math.round(cap.hours); if (f.kind === 'rail') earn(S, f, 'w:away', 1250000 * P(S) * (1 + .15 * (S.world.cycle || 0)) * Math.pow(S.hh.length / 60, .7), 'sales', 'through-trains'); if (f.kind === 'rail' || f.kind === 'power') spend(S, f, f.kind === 'rail' ? 'w:away' : 'w:sootley', sale(last(f)[0] || { sales: 1400000 }) * (f.kind === 'rail' ? .24 : .34), 'cogs', 'fuel'); continue; }
-    if (!f.founder || staffOf(S, f.id).length) spend(S, f, S.firms.land ? 'land' : 'w:away', K.rent * P(S) + (last(f)[0]?.sales || 0) * K.rentShare, 'rent', 'rent:shop');   // a lone founder works from home
+    if (!f.founder || staffOf(S, f.id).length || f.branches?.length) spend(S, f, S.firms.land ? 'land' : 'w:away', K.rent * P(S) * (1 + K.branch.rent * (f.branches?.length || 0)) + (last(f)[0]?.sales || 0) * K.rentShare, 'rent', 'rent:shop');   // a lone founder works from home
     const want = f.products.map(q => S.products[q]), need = want.reduce((a, p) => a + p.make * hoursEach(S, f, p), 0), ratio = need > cap.hours ? cap.hours / need : 1; M.used = +(cap.hours ? Math.min(1, need / cap.hours) : 0).toFixed(3);
     // Suppliers and the bank will carry a shop for a few weeks if its books are decent: stock on credit, paid off from the till.
     if (f.kind === 'shop' || f.kind === 'rival') { const gap = wageBill(S, f) + want.reduce((a, p) => a + p.make * ratio * matCost(S, p), 0) * 1.02 - bal(S, f.id); if (gap > 20000 && !(f.mem.sink > 0)) bank.overdraft?.(S, f, gap); }
