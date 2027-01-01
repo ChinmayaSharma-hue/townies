@@ -21,6 +21,7 @@ export const K = {
   price: [1.4, 3.5], priceRich: .3,       // price sensitivity from least to most thrifty. Unit elasticity is about -(1 + this x (1 - share)), near -2.6 on average (row 23)
   q: .08, qFuss: .2, qRich: .09,          // worth of one point of quality: for everyone, for fussy people, for the better off
   style: { food: .3, cafe: .55, clothes: 1.05, home: .9, care: .6, play: .9, gadget: .7, books: 1.05, treats: .65 },
+  street: [.5, 16],                       // the pull of a shop on your own street, gone by this many map steps away
   far: { food: .012, cafe: .018, clothes: .007, home: .006, care: .008, play: .006, gadget: .004, books: .007, treats: .014 },   // per map step
   habit: .55, brand: .9, rep: 1.3, buzz: .27, local: .55, made: .25,
   fresh: { food: .1, cafe: .3, clothes: .45, home: .2, care: .2, play: .5, gadget: .45, books: .6, treats: .35 }, freshFor: 3.5,  // novelty, fading over months
@@ -81,7 +82,9 @@ export function shelf(S, c) {
 }
 // A second scarf just like the first does not bring in new people. Each product's pull is divided by how many near-copies stand beside it.
 function crowd(a) { if (!K.dup) return; const [s, q, l] = K.near; for (const j of a) j.n = 1; for (let i = 0; i < a.length; i++) for (let m = i + 1; m < a.length; m++) { const x = a[i], y = a[m]; if (x.imp || y.imp) continue; const g = ((x.s[0] - y.s[0]) ** 2 + (x.s[1] - y.s[1]) ** 2 + (x.s[2] - y.s[2]) ** 2) / s + (x.q - y.q) ** 2 / q + (x.lp - y.lp) ** 2 / l; if (g > 5) continue; const e = Math.exp(-g) * (x.f === y.f ? 1 : K.other); x.n += e; y.n += e; } for (const j of a) j.k -= K.dup * Math.log(j.n); }
-const appeal = (B, j, sty, habit) => { const t = B.t, a = j.s[0] - t[0], b = j.s[1] - t[1], c = j.s[2] - t[2], d = a * a + b * b + c * c; let u = j.k + B.aq * j.q - B.al * j.lp - sty * (d > 3.2 ? 3.2 : d); if (!j.imp) { const dx = j.x - B.x, dy = j.y - B.y; u += K.local * B.loc * j.made - j.far * Math.sqrt(dx * dx + dy * dy); } return j.p.id === habit ? u + K.habit : u; };
+// How far the nearest shop of this company is: the main one or a branch.
+const near = (j, x, y) => { let dx = j.x - x, dy = j.y - y, m = dx * dx + dy * dy; const b = j.f && j.f.branches; if (b) for (let i = 0; i < b.length; i++) { dx = b[i].x - x; dy = b[i].y - y; const q = dx * dx + dy * dy; if (q < m) m = q; } return Math.sqrt(m); };
+const appeal = (B, j, sty, habit) => { const t = B.t, a = j.s[0] - t[0], b = j.s[1] - t[1], c = j.s[2] - t[2], d = a * a + b * b + c * c; let u = j.k + B.aq * j.q - B.al * j.lp - sty * (d > 3.2 ? 3.2 : d); if (!j.imp) { const w = near(j, B.x, B.y); u += K.local * B.loc * j.made - j.far * w + (w < K.street[1] ? K.street[0] * (1 - w / K.street[1]) : 0); } return j.p.id === habit ? u + K.habit : u; };
 
 export function week(S, w) {
   const m = mk(S), due = w ? null : loanDue(S);
@@ -145,7 +148,7 @@ export function expect(S, p, tweak = {}, step = 1) {
 export function why(S, pid) {
   const p = S.products[pid]; if (!p) return null; const c = p.cat, sh = shelf(S, c), j = sh.find(x => x.p.id === pid), due = loanDue(S); if (!j) return null;
   const sum = { price: 0, quality: 0, style: 0, known: 0, place: 0, name: 0, newness: 0, habit: 0 }; let T = 0;
-  const parts = (h, B, x) => { const d = [0, 1, 2].reduce((a, k) => a + (x.s[k] - B.t[k]) ** 2, 0), age = S.t - x.p.born; return { price: -B.al * x.lp, quality: B.aq * x.q, style: -K.style[c] * Math.min(3.2, d), known: x.imp ? 0 : Math.log(clamp(x.p.known, .01, 1)), place: x.imp ? K.wait : K.local * B.loc * x.made - x.far * Math.hypot(x.x - B.x, x.y - B.y), name: x.imp ? .05 * K.brand : K.brand * (x.f.brand - .3) + K.rep * (x.p.rep - .5), newness: x.imp ? 0 : K.buzz * (x.p.buzz || 0) + K.fresh[c] * Math.exp(-age / K.freshFor) - Math.min(K.staleMax, K.stale * Math.max(0, age - 12)), habit: h.habit[c] === x.p.id ? K.habit : 0 }; };
+  const parts = (h, B, x) => { const d = [0, 1, 2].reduce((a, k) => a + (x.s[k] - B.t[k]) ** 2, 0), age = S.t - x.p.born; return { price: -B.al * x.lp, quality: B.aq * x.q, style: -K.style[c] * Math.min(3.2, d), known: x.imp ? 0 : Math.log(clamp(x.p.known, .01, 1)), place: x.imp ? K.wait : K.local * B.loc * x.made - x.far * near(x, B.x, B.y) + K.street[0] * Math.max(0, 1 - near(x, B.x, B.y) / K.street[1]), name: x.imp ? .05 * K.brand : K.brand * (x.f.brand - .3) + K.rep * (x.p.rep - .5), newness: x.imp ? 0 : K.buzz * (x.p.buzz || 0) + K.fresh[c] * Math.exp(-age / K.freshFor) - Math.min(K.staleMax, K.stale * Math.max(0, age - 12)), habit: h.habit[c] === x.p.id ? K.habit : 0 }; };
   for (const h of S.hh) { const bu = h.mem?.b || budget(S, h, due), B = buyer(S, h, bu.rel), w = bu.b[CI[c]]; let s = 0; const o = []; for (const x of sh) { if (x === j) continue; const e = Math.exp(appeal(B, x, K.style[c], h.habit[c])); o.push([x, e]); s += e; } if (!s) continue; const me = parts(h, B, j); T += w; for (const [x, e] of o) { if (e / s < .02) continue; const th = parts(h, B, x); for (const k in sum) sum[k] += w * e / s * (me[k] - th[k]); } }
   const r = {}; for (const k in sum) r[k] = Math.round(100 * (Math.exp(clamp(sum[k] / (T || 1), -3, 3)) - 1)); const last = p.hist[p.hist.length - 1];
   return { parts: r, soldOut: last ? last.lost : p.lost, who: p.whoLast || p.who || null, share: +expect(S, p).share.toFixed(3) };

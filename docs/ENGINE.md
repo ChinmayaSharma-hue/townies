@@ -57,7 +57,8 @@ news -> enact -> prices -> plan -> jobs -> materials -> payday -> 4 x (shop, tra
 D = { A: Plan, B: Plan, council: {...}, orders: [...] }      every field optional, nothing = carry on as before
 Plan = { products: { pid: { price, make, ads, q?, export: { town: price or 0 } } }, new: [{ cat, kind, name, q, style:[3], local, price, make }], drop: [pid],
   pitch: { pid: 0..3 }, jobs: headcount wanted, wage: offer at skill 1, fire: [personId], poach: { person, wage }, plant: cents, borrow: cents, repay: cents,
-  research: cents, dividend: cents, founderPay: cents, list: { sell: shares, min: cents }, buyback: cents }
+  research: cents, dividend: cents, founderPay: cents, list: { sell: shares, min: cents }, buyback: cents,
+  branch: district id or [ids] to open a shop there, closeBranch: id or [ids] }     firms.branchQuote(S, f, d) -> { ok, why, cost, rent, hours, homes, name } for a screen
 council = { tax: {...}, tariff: { town or 'all': rate }, services: { school: level }, benefit, minWage, projects: [{ kind, x, y, d }], laws: [...], repeal: [id], bonds: cents, deal: {...} }  already voted through
 orders = [{ who: 'pA'|'pB'|'A'|'B', firm, side: 'buy'|'sell', n, limit, week }]
 'pA' and 'pB' are the players' own wallets. 'A' and 'B' are their companies.

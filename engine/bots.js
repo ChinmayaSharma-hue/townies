@@ -3,7 +3,7 @@
 import { CATS, CK, matQ, hrsQ, HOURS, WAGE, NEIGH } from './data.js';
 import { bal, debt } from './money.js'; import { worth } from './books.js'; import { staffOf, clamp } from './state.js';
 import { rnd, pick, range } from './rng.js';
-import { capacity, unitCost, hoursEach } from './firms.js'; import * as council from './council.js'; import * as bank from './bank.js';
+import { capacity, unitCost, hoursEach } from './firms.js'; import * as firms from './firms.js'; import * as trade from './trade.js'; import * as council from './council.js'; import * as bank from './bank.js';
 const R = Math.round, last = a => a[a.length - 1], sum = o => Object.values(o || {}).reduce((x, y) => x + (+y || 0), 0);
 // Monthly sales history of a product, whatever shape the shop module keeps it in.
 export const hist = (p, n) => (p.hist || []).slice(-n).map(h => typeof h === 'number' ? { sold: h, lost: 0, sent: 0, to: {} } : { sold: h.sold || 0, lost: h.lost || 0, sent: typeof h.sent === 'number' ? h.sent : sum(h.sent), to: typeof h.sent === 'object' && h.sent || {} });
@@ -34,6 +34,10 @@ export function manage(S, k, m, st) {
     }
     n.price = clamp(n.price, c * (st.floor ?? 1.08), c * (st.markup ?? 1.5) * 1.5);
     let out = 0; const ex = {};
+    // Selling to the other towns: every quarter, try a few prices in each and keep the best one that pays. Most styles do this.
+    if (!st.exports && st.abroad !== false && n.age > 2 && v.cash > 1500000) { const t0 = n.ex ||= {}, q = n.quote ||= {};
+      for (const t in NEIGH) { if (!q[t] || (m.t + n.age) % 3 === 0) { let best = null; for (const mu of [1.15, 1.28, 1.42, 1.6]) { const price = R(u.all * mu), z = trade.quoteExport(S, p, t, price, { unitCost: u.all }); if (!z) continue; const g = (z.profitLater[0] + z.profitLater[1]) / 2; if (g > 3000 && (!best || g > best.g)) best = { g, price, next: z.units[1] }; } q[t] = best || { price: 0, next: 0 }; }
+        if (q[t].price) { const sent = x?.to[t] || 0; ex[t] = q[t].price; t0[t] = sent ? sent * 1.15 + 1 : Math.max(2, q[t].next); out += t0[t]; } else if (p.export?.[t]) ex[t] = 0; } }
     if (st.exports) { const t0 = n.ex ||= {}; for (const t of st.exports(S, v, p)) { const sent = x?.to[t] || 0; ex[t] = R(n.price * (st.expMark ?? 1.05)); t0[t] = sent ? sent * 1.12 + 2 : (t0[t] ?? 12) * .9; out += t0[t]; } for (const t in p.export) if (!(t in ex)) ex[t] = 0; }
     const make = Math.max(0, n.guess * 1.12 + out - Math.max(0, p.stock - .15 * n.guess));
     lines.push({ p, n, u, make, gain: (n.price / till - u.mat) / u.hrs, ex }); need += make * u.hrs;
@@ -79,6 +83,8 @@ export function manage(S, k, m, st) {
   if (m.t > 3 && gain > 300000) D.founderPay = R(Math.min(gain * .25, 400000));
   if (st.research && v.cash > 2000000 + payroll) { D.research = R(st.research); D.researchOn = st.researchOn || 'quality'; }
   if (D.new || m.t < 4) D.pitch = Object.fromEntries(v.mine.map(p => [p.id, 2]));
+  // A branch in the biggest part of town we are not in yet, once there is money for it.
+  if (st.branches !== false && S.hh.length >= 90 && (f.branches?.length || 0) < S.hh.length / 110 && v.cash > payroll * 3 + 4500000 && S.t - (m.branched || -9) > 3) { const o = S.map.districts.map(d => ({ d, q: firms.branchQuote(S, f, d.id) })).filter(z => z.q.ok && z.q.homes >= 12 && Math.hypot(z.d.x - f.x, z.d.y - f.y) > 10).sort((a, b) => b.q.homes - a.q.homes)[0]; if (o) { D.branch = o.d.id; m.branched = S.t; } }
   st.extra?.(S, v, m, D); return D;
 }
 
@@ -104,7 +110,7 @@ export const STYLES = {
   saboteur: { lines: 4, markup: 1.15, floor: .85, staff: 30, ads: .03, wage: 1.25,
     design: (S, v, m) => { const r = S.firms[rival(v.f.id)].products.map(i => S.products[i]).filter(Boolean), t = r.length ? pick(m.Z, r, 'd') : null; return t ? { ...thing(m, t.cat, t.q, t.style.slice()), price: R(t.price * .85) } : thing(m, fresh(S, v, m), 4, [0, 0, 0]); },
     extra: (S, v, m, D) => { const o = staffOf(S, rival(v.f.id)); if (o.length && v.cash > 2000000) { const x = o.slice().sort((a, b) => b.p.skill - a.p.skill)[0]; D.poach = { person: x.p.id, wage: R(x.p.wage * 1.3) }; } } },
-  beginner: { lines: 1, markup: 1.5, floor: 1, staff: 3, ads: 0, step: .02, design: (S, v, m) => thing(m, pick(m.Z, EASY, 'd'), 5, [0, 0, 0]) },
+  beginner: { abroad: false, branches: false, lines: 1, markup: 1.5, floor: 1, staff: 3, ads: 0, step: .02, design: (S, v, m) => thing(m, pick(m.Z, EASY, 'd'), 5, [0, 0, 0]) },
   // Learns by trying: nudges each price a little and keeps going while profit rises.
   climber: { lines: 5, markup: 1.55, floor: 1.02, staff: 60, ads: .02, plant: .5, reprice: false, design: (S, v, m) => thing(m, fresh(S, v, m), 4 + Math.floor(rnd(m.Z, 'd') * 4), [range(m.Z, -.4, .4, 'd'), range(m.Z, -.4, .4, 'd'), range(m.Z, -.4, .4, 'd')]),
     extra: (S, v, m, D) => { for (const p of v.mine) {

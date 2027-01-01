@@ -62,7 +62,7 @@ Earnings call, once a quarter: one player is the chief executive, the other is t
 - Staff are residents. They have skills and temperaments, ask for raises, and can be poached by the other player.
 
 ### Milestones (households, to be tuned by simulation)
-60 village: station, two shops, town hall. 120 first school. 200 clinic and bank branch. 300 high street and the exchange.
+60 village: station, two shops, town hall. 120 first school. 200 clinic and bank branch. 150 the exchange. 300 high street.
 450 second school and bus line. 600 cottage hospital. 750 a small university. 1,000 city status.
 - Real towns of 1,000 households (about 2,400 people) have no hospital or university. Ours are small, serve all four towns, and are
   part-paid by outside grants and by students and patients who come in by train. That is also why they are worth fighting for.

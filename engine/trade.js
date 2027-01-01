@@ -32,7 +32,7 @@ export const K = {
   shelf: .06,           // how fast shop prices of imports follow their cost
   alpha: 3,             // price sensitivity of spending by neighbours' shoppers in the long run (units fall one point faster)
   qual: .34, styleB: .9, repB: 1.3, buzzB: .5,
-  par: .0075,           // share of a neighbour's market one product gets at equal price and quality, once it is in the shops
+  par: .015,            // share of a neighbour's market one product gets at equal price and quality, once it is in the shops
   cap: .06,             // the most of a market one company can hold in one category
   reach: .13,           // how fast new goods get onto shelves there, per month
   shop: .15,            // margin taken by the neighbour's shopkeepers
@@ -233,6 +233,8 @@ const capOf = (S, t, c) => K.cap * (live(S, t, 'supply', c) ? 2.5 : 1);
 const capped = (raw, cap) => cap * (1 - Math.exp(-raw / cap));
 const returnsAt = (q, hope) => clamp(.008 + .022 * Math.max(0, hope - q - .6), 0, .3);
 
+// How many near-copies of this product the same company sends there, itself included.
+const alike = (p, list) => { let n = 0; for (const { p: o } of list) if (o.firm === p.firm && o.cat === p.cat) { let d = 0; for (let i = 0; i < 3; i++) d += (o.style[i] - p.style[i]) ** 2; n += Math.exp(-2 * d - .08 * (o.q - p.q) ** 2); } return Math.max(1, n); };
 export function exports(S) {
   const tr = S.trade, rail = S.firms.rail, all = [];
   for (const id in S.firms) { const f = S.firms[id]; if (f.alive) for (const q of f.products) { const p = S.products[q]; p.sent = {}; p.short = {}; all.push(p); } }
@@ -244,7 +246,7 @@ export function exports(S) {
     for (const id in n.in) if (S.t - n.in[id] > 6) delete n.in[id];
     for (const c in by) {
       const M = market(S, t, c), list = by[c].filter(x => agents[x.p.firm]), tot = {}; let pulls = 0;
-      for (const x of list) { const r = n.reach[x.p.id] || 0; x.a = appeal(S, t, x.p, x.price); x.reach = r + (1 - r) * K.reach; x.w = pull(S, t, x.p, x.a.u, x.reach); pulls += x.w; tot[x.p.firm] = (tot[x.p.firm] || 0) + x.w; }
+      for (const x of list) { const r = n.reach[x.p.id] || 0; x.a = appeal(S, t, x.p, x.price); x.reach = r + (1 - r) * K.reach; x.w = pull(S, t, x.p, x.a.u, x.reach) / alike(x.p, list) ** .9; pulls += x.w; tot[x.p.firm] = (tot[x.p.firm] || 0) + x.w; }
       for (const { p, price, a, reach, w } of list) {
         const f = S.firms[p.firm], share = capped(tot[f.id] / (1 + pulls), capOf(S, t, c)) * w / tot[f.id], want = Math.floor(M * share / a.each * Math.exp(norm(S, 0, .12, 'trade')) + .5), units = Math.min(want, Math.floor(p.stock));
         const feel = n.feel[p.id] ?? a.rel, gap = a.rel - feel; n.feel[p.id] = +(feel + (Math.abs(gap) > K.band ? gap - Math.sign(gap) * K.band : 0) + clamp(gap, -K.band, K.band) * K.slow).toFixed(5);

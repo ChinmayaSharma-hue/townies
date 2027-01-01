@@ -32,7 +32,15 @@ Checked on the installed engine. Chrome: `check` (money, fuzz, host), cheat, sam
 - Cheat: 25 tricks at 60 homes (seed 1, default) and 320 homes (seeds 2 and 3). It passes without arguments.
 - Forecasts: `shop.expect` has a median of 0.88 of next month's real demand, middle half 0.73 to 1.14 (6 seeds). They change nothing in the town.
 
+- Added afterwards, and not part of the table above (`before` here is commit a72a95f, with the `grow` council, 60 months):
+  - Branches (`plan.branch`, `firms.branchQuote`), exports worth twice as much, and computer players that use both. A player's company has 8 to 10 staff in year 5 instead of about 2 (`mine.test.js`, seed 1).
+  - Over 7 seeds, unemployment went from 8.0% to 8.6% and homes after 5 years from about 860 to 800 (`pace.test.js`). Seeds differ by far more than that, so it may be chance. Worth watching.
+  - The trophy goes by return on January's value (`stats.yearReturn`), not dollars. Six five-year matches: three ended 4-1, three 3-2 (`series.test.js`).
+  - The exchange opens at 150 homes: month 18 or 19 on seeds 1 and 2, about 24 companies listed by month 40 (`market.test.js`).
+  - GDP gap 0.3% with 20 branches open, the same as before (`gap.test.js`). The check files pass, fuzz now includes branches, and build/host/year.py played a year as both players with no errors.
+
 ## Written but not tested
+- Branches have no button on the desk and are not drawn on either map. Only computer players and tests have used them.
 - `hoursEach(f, p)`, the old form, still works but leaves out a law on opening hours. web/screens/facts.js uses it. Not looked at on a screen.
 - New reasons and numbers from shop.js and firms.js (visitors, own hours) have not been looked at on any screen.
 - Never seen working in a full town: hospital, university, second school, bus, bond default, repossession.
@@ -47,7 +55,11 @@ Checked on the installed engine. Chrome: `check` (money, fuzz, host), cheat, sam
 - **Shop step** is 27 ms at 959 homes; its budget in ENGINE.md is 25. The whole month is about 50 ms in Node; not timed in a browser at that size.
 - Interest rate, tax and benefit effects were not measured again after these changes.
 
+- **Later years are poor.** With the `grow` council the town meets its goal in years 1 to 3, then in only 1 of 3 games in years 4 and 5 (`goals.test.js`, 3 seeds), mostly through unemployment. Players' yearly returns often turn negative then too. Not compared with the engine before branches. Probably the same cause as the big employers' losses above.
+- After the additions, twelve products at once end 38% ahead of plain play at 320 homes (cheat, seed 2), and pushing up your own share price ended behind. The older figures above were not measured again.
+
 ## Next, in order
+0. A branch button on the desk (`firms.branchQuote` has the price, rent, hours and homes), and branches on the maps.
 1. Make variety cost more: `firms.K.line` and `lineShop` are hours per product line. Check with clones `mixed` and cheat at 320 homes.
 2. Big employers in a boom: `yards.mjs` shows each one. Try slower wage bids (`firms.K.bid`), then productivity. Raising export prices by 6% did not help.
 3. Share pump: look at how the price answers small purchases in exchange.js.
