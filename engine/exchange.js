@@ -10,7 +10,7 @@ import { say, clamp } from './state.js';
 import { rnd, norm, chance } from './rng.js';
 
 export const K = {
-  openAt: 300,            // households needed before the exchange opens (PLAN.md milestone)
+  openAt: 150,            // households needed before the exchange opens (PLAN.md milestone)
   minMonths: 12, minEq: 4000000, minSales: 10000000,   // to list: a year of accounts, $40,000 of equity, $100,000 of yearly sales
   minFloat: .1,           // a first listing must offer at least this much. Tiny floats are how share prices get pushed about
   fee: .004,              // broker's commission, each side; goes to the bank
