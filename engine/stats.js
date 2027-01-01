@@ -34,6 +34,12 @@ export function companyValue(S, f) { let inv = 0; if (f.inv > 0) { const hold = 
 // Value made for owners since the company began: what it is worth, plus everything paid out to owners, less everything they put in.
 export const created = (S, f) => companyValue(S, f) - f.cap;
 
+// The trophy goes to the best return, as an analyst would judge it: value made in the year over what the company was worth when the year began,
+// plus anything its owners have put in since. In dollars the bigger company would win every year. The base is never less than half the other
+// player's, so nobody can win by emptying their own company first.
+function startYear(S) { const x = X(S); x.base = {}; x.cap0 = {}; for (const k of ['A', 'B', 'CR']) { const f = S.firms[k]; if (f) { x.base[k] = Math.max(5000000, companyValue(S, f)); x.cap0[k] = f.cap; } } for (const [k, o] of [['A', 'B'], ['B', 'A']]) if (x.base[k] && x.base[o]) x.base[k] = Math.max(x.base[k], Math.round(x.base[o] * .5)); }
+export function yearReturn(S, k) { const x = X(S), f = S.firms[k]; if (!f || !x.base?.[k]) return 0; return (created(S, f) - (x.start[k] || 0)) / (x.base[k] + Math.max(0, f.cap - x.cap0[k])); }
+
 // ---- town goals, set each January to fit the town's size --------------------------------------------------------------
 export function setGoals(S) {
   const n = S.hh.length, sp = S.speed ?? 1, g = 1 + sp * K.grow.find(x => n < x[0])[1]; X(S).goals = { year: Math.floor(S.t / 12) + 1, from: n, homes: Math.max(n, R(n * g / 5) * 5), work: n < 150 ? .06 : .05, mood: 64, purse: 1, rent: .3, care: .9 };
@@ -47,7 +53,7 @@ export function townScore(S) {
 }
 
 export function record(S) {
-  const x = X(S), F = S.flow, b = S.world.bop, P = S.people || {}, n = S.hh.length; if (!x.goals) setGoals(S); const first = x.res === null; if (first) { x.res = S.bank.reserves; x.start = {}; }
+  const x = X(S), F = S.flow, b = S.world.bop, P = S.people || {}, n = S.hh.length; if (!x.goals) setGoals(S); const first = x.res === null; if (first) { x.res = S.bank.reserves; x.start = {}; startYear(S); }
   // People
   let pop = 0, kids = 0, pupils = 0, old = 0, lab = 0, work = 0, away = 0, mood = 0, skill = 0; const inc = [], wealth = [], rents = []; let owners = 0, rentPay = 0, rentInc = 0;
   for (const h of S.hh) { for (const p of h.people) { pop++; if (p.stage === 'child') kids++; if (p.age >= 5 && p.age < 18) pupils++; if (p.stage === 'retired') old++; if (p.stage === 'adult' && p.age >= 18) { lab++; if (p.job) { work++; skill += p.skill; if (p.job === 'away') away++; } } } mood += h.mood; inc.push(h.incAvg || h.inc || 0); }
@@ -95,8 +101,8 @@ export function record(S) {
   for (const c of CK) (rec.shares ||= {})[c] = r4(spentAll ? (spent[c] || 0) / spentAll : 0); for (const k in BILLS) rec.shares[k] = r4(spentAll ? (spent[k] || 0) / spentAll : 0); rec.fifths = fifths; rec.gaps = { c: R(C), g: R(G), i: R(invest), x: R(ex), m: R(im) }; rec.shares.rent = r4(spentAll ? hhRent / spentAll : 0);
   { let s = 0, k = 0; for (const id in S.ex.px) { const f = S.firms[id], px = S.ex.px[id], v = typeof px === 'number' ? px : px?.p || px?.last || 0; if (f?.listed && v) { s += v * f.shares; k += f.shares; } } rec.sharesIndex = k ? +(s / k).toFixed(2) : 0; }
   S.stats.push(rec); if (S.stats.length > K.keep) S.stats.shift();
-  const sc = townScore(S); rec.score = { town: sc.total, parts: sc.parts }; for (const k of ['A', 'B', 'CR']) { const f = S.firms[k]; if (f) { const c = created(S, f); rec.score[k] = R(c - (x.start[k] || 0)); rec.score[k + 'all'] = c; rec.score[k + 'worth'] = companyValue(S, f); } }
+  const sc = townScore(S); rec.score = { town: sc.total, parts: sc.parts }; for (const k of ['A', 'B', 'CR']) { const f = S.firms[k]; if (f) { const c = created(S, f); rec.score[k] = R(c - (x.start[k] || 0)); rec.score[k + 'all'] = c; rec.score[k + 'ret'] = +yearReturn(S, k).toFixed(4); rec.score[k + 'worth'] = companyValue(S, f); } }
   // Year end: the trophy goes to the company that made the most value, but only if the town met its goals.
-  if (S.t % 12 === 0) { const win = rec.score.A === rec.score.B ? null : rec.score.A > rec.score.B ? 'A' : 'B', ok = sc.total >= K.pass; x.years.push({ year: S.t / 12, town: sc.total, parts: sc.parts, goals: x.goals, met: ok, A: rec.score.A, B: rec.score.B, winner: ok ? win : null, hh: n }); for (const k of ['A', 'B', 'CR']) if (S.firms[k]) x.start[k] = rec.score[k + 'all']; say(S, 'year', ok ? 'The town met its goals for the year. There will be a trophy.' : 'The town fell short this year, so the trophy stays in its box. CR has been seen admiring it.', { score: sc.total, winner: ok ? win : null }); setGoals(S); }
+  if (S.t % 12 === 0) { const win = rec.score.Aret === rec.score.Bret ? null : rec.score.Aret > rec.score.Bret ? 'A' : 'B', ok = sc.total >= K.pass; x.years.push({ year: S.t / 12, town: sc.total, parts: sc.parts, goals: x.goals, met: ok, A: rec.score.A, B: rec.score.B, Aret: rec.score.Aret, Bret: rec.score.Bret, winner: ok ? win : null, hh: n }); for (const k of ['A', 'B', 'CR']) if (S.firms[k]) x.start[k] = rec.score[k + 'all']; say(S, 'year', ok ? 'The town met its goals for the year. There will be a trophy.' : 'The town fell short this year, so the trophy stays in its box. CR has been seen admiring it.', { score: sc.total, winner: ok ? win : null }); setGoals(S); startYear(S); }
   return rec;
 }
