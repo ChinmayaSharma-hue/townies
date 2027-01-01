@@ -1,32 +1,27 @@
-# Progress (read this first when picking the work up again)
+# Progress: the one place that says where everything stands
 
-Paused 2027-01-01 about 17:45 because the user reached 90% of their Claude usage. Everything is on disk. No Node here: tests run in Chrome
-through tests/run.py. PY = C:/Users/chira/AppData/Local/Temp/claude/s/121203069517/scratchpad/venv/Scripts/python.exe (if that is gone: make a
-venv and pip install playwright; it uses the installed Chrome).
+Last updated 2027-01-01. How to run things and pass work on: README.md. Details: build/AREA/HANDOFF.md.
+A name means somebody is working on it. "free" means anybody can take it.
 
-## Stage 1, the economy: joined up, books balance, NOT tuned yet
-backup/engine-good/ is the last version I measured. engine/ may be newer (market and policy were still working).
-Averages with nobody playing (PY tests/run.py '--arg={"n":0,"months":84,"seeds":[1,2,3,4]}' tests/many.test.js ; "n":500 for the big town):
-- 60 households: 60 -> 56 over 7 years, unemployment 6 to 9% (good). 500: 500 -> 401 over 5 years, 9 to 12% (still shrinking).
-Done: people.js, homes.js, exchange.js, trade.js (their builders finished), my fixes to the starting job mix, national tax, bulk price.
-To do, in order:
-1. firms.js/shop.js (market): shops earn 11 to 16% net and employ too few. Aim for 0 to 10% median: new shops should open where profit is high, even in a
-   quiet town; 12 to 28% of new firms close in year one; shops hire when busy. Wage offers should soften when unemployment is high. Mills and farms
-   should rehire after a slump, and an empty works site should find a new employer. gap() crash with empty cats. Object.hasOwn on names from players.
-   owners() must skip f.ctrl. shop.week is slow: 64 ms at 770 households, budget 25. Read council effects visitors, local*, reach*, shops, research*.
-2. council.js (policy): a 'works' (employers' site) project, and starting taxes that match starting costs (town cash still creeps up). Check create.js values.
-3. Reserves still grow 8 to 20% of yearly income a year. Measure again after 1 and 2; S.council.national is the number to tune.
-4. Growth 60 -> 1,000: with real firms and generous sites it reached only 110 to 170 in four years. Needs 1 and 2 first.
-5. Lab: does selling twelve products at once win too easily? Then the full scorecard, tournaments and cheat hunt (tests/lab.py).
-6. Show published() results for other companies, never f.hist (docs/SCREENS.md).
+| Area | State | Who has it | Next | Notes |
+|---|---|---|---|---|
+| Economy (engine/) | New version in, tested. Quiet towns near target; growth, many products and the share pump still open | free | make each extra product line cost more, then big employers' losses in a boom | build/economy (replaces market, policy, lab) |
+| 3D town (main view) | Works for two players, 60 to 1,000 homes | free | play each month out as a short scene | build/town3d |
+| Flat map (second view) | Works for both players, 60 to 1,000 homes. web/town3d depends on its files | free | look at finished schools and theatres on it | build/map |
+| Desk and exchange | Playable, checked as both players | free | follow research, buybacks, a second share sale and train sales through a month; company names need an engine decision first | build/screens |
+| Story and Gazette | Gazette, first evening and four-year story playable; residents' lines written, not used yet | free | use web/story/lines.js on the desk, exchange and map; look at years two to four on screen | build/story |
+| Cafe | Sudoku and Low Water playable on two screens, one screen or alone. Balance measured on computer players; no two people have played yet | free | two people play Low Water once, then even out the secret plans and add sound | build/cafe |
+| Houses, post, library, work | Built, checked as both players in Chrome | free | record and listen with a real microphone, in Chrome and Safari | build/homes-and-letters |
+| Main page, shared town | Works for two tabs and alone; joins the 3D town, desk, town hall, first evening, Gazette and story | free | a longer game as both players; sound | build/host |
+| Town hall | Works, with gaps | free | tariffs, placing streets | build/council |
+| Theatre | Plays can be read on one screen | free | the shared show | build/theatre |
+| Sound | Written, nobody has listened | free | measure levels, then listen | build/sound |
+| Online play (server/home.py) | Works for two separate browsers in tests. Running on a private Tailscale machine, whose owner still has to open port 8710 to the players | free | play from two homes once the port is open | build/server/HANDOFF.md |
+| Cloudflare server (worker.js, town.js, local.py) | Written, never run. Not needed while home.py is used | free | decide whether to keep it | build/server |
 
-## Everything else (docs/PLACES.md), started 17:30, files in web/ and server/
-map, story, cafe, server, theatre, homes-and-letters (house, post, library, work), sound, screens (desk, floor).
-Each was asked to leave build/<id>/HANDOFF.md saying what works and what is left. If there is none, look at the files and the brief in docs/.
-None of it has been reviewed by me yet. Then: the host page that ties map, places, screens, sound and the month together.
+## Waiting for a person
+- What the two cats looked like, and how CR annoyed Chappy.
+- A Cloudflare account, before anything goes online.
+- Line endings are mixed (107 files Windows style). Fix with .gitattributes in a commit of its own, when nobody has work open.
 
-## Rules to remember
-- web/story/SPOILERS.md holds the mystery's answer: never mention it to the user unless they ask.
-- Nothing goes online, and nothing gets installed (Node.js), without asking. The user must create the Cloudflare account.
-- About 13 agents at once is the limit for this laptop's memory (16 GB). They use the plan's limit quickly: start fewer if usage is high.
-- Still needed from the user: what Chappy and CR looked like, and how CR annoyed her. Sleep must be off while plugged in (was 5 minutes).
+The old Stage 1 economy list is done or carried over into build/economy/HANDOFF.md.

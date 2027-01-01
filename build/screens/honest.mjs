@@ -1,0 +1,7 @@
+// Are the forecasts honest? Compares the range shown on the desk with what really happened, over new towns.   node build/screens/honest.mjs [seeds=8] [months=6]
+import * as E from '../../engine/index.js'; import { once, digest } from '../../web/screens/rehearse.js'; import { statement } from '../../web/screens/facts.js';
+const N = +process.argv[2] || 8, M = +process.argv[3] || 6; let n = 0, sold = 0, cash = 0, off = 0, ties = 0;
+for (let s = 21; s < 21 + N; s++) { const S = E.create(s), cats = E.data.CK, c = cats[s % cats.length];
+  for (let t = 1; t <= M; t++) { const own = S.firms.A.products[0], plan = t === 1 ? { new: [{ cat: c, kind: E.data.CATS[c].kinds[0], name: 'Test', q: 5, style: [0, 0, 0], local: .2, price: Math.round(E.data.CATS[c].base * 1.05), make: 9999 }] } : t === 4 ? { jobs: 1, products: { [own]: { ads: 5000 } } } : {};
+    const json = JSON.stringify(S), f = digest([...Array(16)].map((_, k) => once(E, json, 'A', plan, k))); E.month(S, { A: plan }); const p = S.products[S.firms.A.products[0]], h = p.hist.at(-1), q = f.prod[own || 'new0'], st = statement(S.firms.A); n++; if (h.sold >= q.sold.lo && h.sold <= q.sold.hi) sold++; if (st.after >= f.cash.lo && st.after <= f.cash.hi) cash++; off += h.sold / Math.max(1, q.sold.mid) - 1; if (!st.ties) ties++; } }
+console.log(`${n} months: sales inside the range ${Math.round(sold / n * 100)}%, bank inside ${Math.round(cash / n * 100)}% (88% would be perfect), sales ${(off / n * 100).toFixed(1)}% off the middle on average, statements that do not tie: ${ties}`);

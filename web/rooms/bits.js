@@ -29,7 +29,8 @@ export function sheet(root, cls, kids, onclose, label) {
   d.addEventListener('pointerdown', ev => { if (ev.target === d) { const b = d.getBoundingClientRect(); if (ev.clientX < b.left || ev.clientX > b.right || ev.clientY < b.top || ev.clientY > b.bottom) d.close(); } });
   root.append(d); d.showModal(); return d;
 }
-export function say(root, text) { let n = root.querySelector(':scope > .say'); if (!n) { n = h('div', { cls: 'say', role: 'status' }); root.append(n); } n.textContent = text; n.classList.add('up'); clearTimeout(n.t); n.t = setTimeout(() => n.classList.remove('up'), 4200); }
+// Said inside the open window if there is one, because anything behind a window is dimmed.
+export function say(root, text) { root = [...root.querySelectorAll('dialog[open]')].pop() || root; let n = root.querySelector(':scope > .say'); if (!n) { n = h('div', { cls: 'say', role: 'status' }); root.append(n); } n.textContent = text; n.classList.add('up'); clearTimeout(n.t); n.t = setTimeout(() => n.classList.remove('up'), 4200); }
 // Keeps listeners and timers together so open() can hand back one function that stops everything.
 export function keeper() { const off = []; return { add: f => { f && off.push(f); return f; }, every: (ms, f) => { const t = setInterval(f, ms); off.push(() => clearInterval(t)); }, stop: () => { while (off.length) try { off.pop()(); } catch (x) { console.warn(x); } } }; }
 // A few plucked notes: [semitones from middle C, beats]. Null is a rest.
@@ -39,3 +40,12 @@ let box; export function pluck(notes, beat = .32, kind = 'triangle', vol = .12) 
   for (const [n, d] of notes) { if (n !== null) { const o = box.createOscillator(), g = box.createGain(); o.type = kind; o.frequency.value = 261.63 * 2 ** (n / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + d * beat + .7); o.connect(g).connect(out); o.start(t); o.stop(t + d * beat + .8); } t += d * beat; }
   return () => { out.gain.linearRampToValueAtTime(0, box.currentTime + .3); setTimeout(() => out.disconnect(), 500); };
 }
+
+// The moment when it is this date and time of day in that time zone. Date '2027-01-14', time '08:00'.
+export function momentIn(date, time, tz) {
+  const [y, m, d] = date.split('-').map(Number), [H, M] = time.split(':').map(Number), want = Date.UTC(y, m - 1, d, H, M); let t = want;
+  for (let i = 0; i < 3; i++) { const q = {}; let f; const o = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }; try { f = new Intl.DateTimeFormat('en-GB', { ...o, timeZone: tz }); } catch { f = new Intl.DateTimeFormat('en-GB', o); } for (const x of f.formatToParts(t)) q[x.type] = +x.value; t += want - Date.UTC(q.year, q.month - 1, q.day, q.hour % 24, q.minute); }
+  return t;
+}
+// True when a write failed because there is no room left, in the browser's own store or the server's.
+export const isFull = x => /quota|full|too much|space/i.test((x?.name || '') + ' ' + (x?.message || x));

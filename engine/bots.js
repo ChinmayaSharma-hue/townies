@@ -134,7 +134,7 @@ function builder(S, o) {
   const P = council.PROJECTS || {}, c = S.council, built = k => (c.built[k] || 0) + c.projects.filter(p => p.kind === k).length, cash = bal(S, 'town'), month = Math.max(1, c.x?.costMonth || 3600000), D = {}, want = []; let purse = cash - month * o.keep;
   const cost = k => P[k].cost * (1 - (P[k].grant || 0)) * (S.world.level || 1), lots = council.freeLots?.(S) ?? 20, coming = c.projects.filter(p => P[p.kind]?.lots).reduce((a, p) => a + P[p.kind].lots, 0), need = S.homes.length * o.room;
   if (P.street && lots + coming < need) for (let n = 0; n < 2 && lots + coming + n * P.street.lots < need; n++) want.push('street');
-  const jobs = ['works', 'site', 'factory'].find(k => P[k]); if (jobs && S.hh.length >= P[jobs].at && !c.projects.some(p => p.kind === jobs) && (S.people?.u > .055 || built(jobs) < S.hh.length / 70)) want.push(jobs);
+  const jobs = ['works', 'site', 'factory'].find(k => P[k]); if (jobs && S.hh.length >= P[jobs].at && c.projects.filter(p => p.kind === jobs).length < (o.yards ? 2 : 1) && (S.people?.u > .055 || built(jobs) < S.hh.length / (o.yards || 70))) want.push(jobs);
   for (const k of WISH) if (k !== jobs && P[k] && S.hh.length >= P[k].at && (P[k].many && P[k].many !== 1 ? built(k) < Math.min(P[k].many, S.hh.length / 150) : !built(k))) want.push(k);
   const owed = council.townDebt?.(S) || 0, year = Math.max(1, c.x?.revYear || 48000000); let room = Math.max(0, year * o.debt - owed), bonds = 0; D.projects = [];
   for (const k of want.slice(0, 3)) { const x = cost(k); if (purse >= x) purse -= x; else if (purse + room >= x) { const b = x - Math.max(0, purse); bonds += b; room -= b; purse = 0; } else continue; D.projects.push({ kind: k }); } if (bonds > 100000) D.bonds = R(bonds); return D;
@@ -145,6 +145,8 @@ const all = x => Object.fromEntries(['school', 'clinic', 'safety', 'streets', 'p
 export const POLICIES = {
   none: () => ({}),
   balanced: S => purse(S, builder(S, { keep: 2, room: .12, debt: .8 }), 2, 7),
+  // A town that wants to grow: plots and yards built ahead of need, paid for with bonds while the income is rising.
+  grow: S => purse(S, builder(S, { keep: 1, room: .4, debt: 2.2, yards: 18 }), 1, 5),
   lowtax: S => { const D = builder(S, { keep: 1, room: .1, debt: .5 }), t = S.council.tax; D.tax = { income: Math.max(.06, t.income - .02), sales: Math.max(.03, t.sales - .01), profit: Math.max(.05, t.profit - .03) }; D.services = all(.8); return D; },
   spender: S => { const D = builder(S, { keep: 0, room: .25, debt: 3 }); D.services = all(1.3); D.benefit = .6; return D; },
   protect: S => { const D = purse(S, builder(S, { keep: 2, room: .1, debt: .6 }), 2, 7); D.tariff = { all: .25 }; return D; },

@@ -1,0 +1,4 @@
+// Do big employers come back? Closes the mill and, in a second town, runs a nine-month export slump; prints big-employer jobs. node build/economy/rehire.mjs engine
+import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const E = await import(pathToFileURL(path.resolve(process.argv[2], 'index.js')).href), jobs = S => Object.values(S.firms).filter(f => f.kind === 'anchor').reduce((a, f) => a + E.state.staffOf(S, f.id).length, 0);
+for (const seed of [1, 2, 3, 4]) for (const way of ['mill closes', 'export slump']) { const S = E.create(seed), row = []; for (let t = 1; t <= 60; t++) { if (t === 12 && way === 'mill closes') E.firms.shut(S, S.firms.mill); if (t === 12 && way === 'export slump') S.world.shocks.push({ id: 'test', kind: 'export', size: -.3, left: 9, wait: 0, text: 'test' }); E.month(S, {}, { check: true }); if (t === 11 || t % 6 === 0) row.push(`m${t}:${jobs(S)}`); } console.log(seed, way, row.join(' '), 'homes', S.hh.length); }

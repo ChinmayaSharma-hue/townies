@@ -33,7 +33,7 @@ export function sudoku(root, ctx, back) {
           <div class="row"><button class="btn" data-do="solo">Play alone</button>${open(s) ? `<button class="btn alt" data-do="solo-on">Carry on, ${LEVELS[s.level].name}, ${pc(filled(s))}</button>` : ''}</div></section>
         <section><h3>Together, one grid</h3><p>Every number shows who wrote it, and you can see where the other is looking.</p>
           <div class="row">${open(tg) ? `<button class="btn" data-do="tog-on">Carry on, ${LEVELS[tg.level].name}, ${pc(filled(tg))}</button>` : ''}<button class="btn ${open(tg) ? 'alt' : ''}" data-do="tog">${open(tg) ? 'Swap for a new one' : `Start, ${LEVELS[level].name}`}</button></div></section>
-        <section><h3>Race</h3><p>${raceOn ? r.end[me] ? `You are home in ${clock(r.end[me])}. Waiting for ${name(other)}.` : r.start[me] ? `Under way, ${LEVELS[r.level].name}.` : `${LEVELS[r.level].name}, set by ${name(r.by)}. Your clock starts when you open it and does not stop.` : 'Same grid, separate tables. You see only how far along the other is. No hints. It can be run hours apart.'}</p>
+        <section><h3>Race</h3><p>${raceOn ? r.end[me] ? (r.end[me] >= 1e8 ? `You conceded.` : `You are home in ${clock(r.end[me])}.`) + ` Waiting for ${name(other)}.` : r.start[me] ? `Under way, ${LEVELS[r.level].name}.` : `${LEVELS[r.level].name}, set by ${name(r.by)}. Your clock starts when you open it and does not stop.` : 'Same grid, separate tables. You see only how far along the other is. No hints. It can be run hours apart.'}</p>
           <div class="row">${rl ? `<button class="btn" data-do="race-on">${r.start[me] ? 'Carry on' : 'Start my clock'}</button>` : ''}<button class="btn ${raceOn ? 'alt' : ''}" data-do="race">${raceOn ? 'Scrap it, new race' : `Set a race, ${LEVELS[level].name}`}</button></div></section></div></div>`;
       root.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { level = +b.dataset.level; store.mine.set(K + 'level', level); draw(); root.querySelector(`[data-level="${level}"]`).focus(); });
       root.querySelectorAll('[data-do]').forEach(b => b.onclick = () => act[b.dataset.do]());
@@ -60,17 +60,20 @@ export function sudoku(root, ctx, back) {
     const $ = s => root.querySelector(s), sq = [...root.querySelectorAll('.sq')], grid = $('.sud-grid'), fixed = i => S.g[i] !== '0';
     const R = () => store.get(K + 'race');
     const keep = () => { if (!o.shared && bag.get(o.key)?.id === id) bag.set(o.key, S); };
+    const tally = fn => { S = fn(S); if (o.shared) store.patch(o.key, s => s && s.id === id ? fn(s) : s); else keep(); }; // hints, checks and crossed-out numbers
     const time = () => race ? ((R()?.end[me]) || (ctx.now() - (R()?.start[me] || ctx.now())) / 1000) : S.t;
 
     function write(ch, log = true) { // ch: [square, number, corner notes, centre notes]
-      if (S.done || !ch.length) return; const was = ch.map(([i]) => [i, S.v[i], S.c[i], S.m[i]]); if (log) { undo.push(was); if (undo.length > 400) undo.shift(); redo.length = 0; }
+      if (S.done || !ch.length) return; const was = ch.map(([i]) => [i, S.v[i], S.c[i], S.m[i]]); if (log) { undo.push(ch.map(c => c.slice(0, 4)).map((c, k) => ({ was: was[k], now: c }))); if (undo.length > 400) undo.shift(); redo.length = 0; }
       for (const [i] of ch) bad.delete(i); lit = null; if (said?.hint) said = null;
       const put = s => { s = { ...s, v: s.v.slice(), c: s.c.slice(), m: s.m.slice(), by: s.by.slice() }; for (const [i, v, c, m] of ch) if (s.g[i] === '0') { if (s.v[i] !== v) s.by[i] = v ? me : 0; s.v[i] = v; s.c[i] = c; s.m[i] = m; } return s; };
       S = put(S); if (o.shared) store.patch(o.key, s => s && s.id === id ? put(s) : s); else keep();
       if (race) store.patch(K + 'race', r => r && r.id === id ? { ...r, fill: { ...r.fill, [me]: filled(S) } } : r);
       if (!S.v.includes(0)) full(); draw(); return was;
     }
-    const swap = (from, to) => { const ch = from.pop(); if (ch) { const was = write(ch, false); if (was) to.push(was); cur = ch[0][0]; sel = new Set(ch.slice(0, 1).map(x => x[0])); draw(); } };
+    const swap = (from, to) => { // undo and redo; a square the other person has changed since is left alone
+      const all = from.pop(); if (!all) return; const ch = all.filter(({ now: [i, v, c, m] }) => S.v[i] === v && S.c[i] === c && S.m[i] === m);
+      if (ch.length) { write(ch.map(x => x.was), false); to.push(ch.map(x => ({ was: x.now, now: x.was }))); cur = ch[0].now[0]; sel = new Set([cur]); } else said = { text: `${name(other)} has changed that since, so it stays.` }; draw(); };
     function type(d, m = mode) {
       const on = [...sel].filter(i => !fixed(i)), b = 1 << d - 1; if (!on.length || S.done) return; const ch = new Map();
       if (m === 'v') { const off = on.every(i => S.v[i] === d); for (const i of on) ch.set(i, [i, off ? 0 : d, off ? S.c[i] : 0, off ? S.m[i] : 0]);
@@ -83,35 +86,35 @@ export function sudoku(root, ctx, back) {
 
     async function full() {
       const w = wrong(); if (w.length) { said = { text: `The grid is full, but ${count(w.length, 'number')} ${w.length === 1 ? 'is' : 'are'} not right.`, acts: race ? [] : [['Show me where', showBad]] }; return; }
-      if (S.done) return; S = { ...S, done: ctx.now() }; const q = grade([...S.g].map(Number)), t = Math.round(time()), data = { mode: o.kind, level: S.level, seconds: t, hints: S.hints, checks: S.checks, hardest: q.hardest, who: o.shared ? ['A', 'B'] : [me] };
-      if (o.shared) { await store.patch(o.key, s => s && s.id === id ? { ...s, done: s.done || S.done } : s); const a = S.by.filter(x => x === 'A').length, b = S.by.filter(x => x === 'B').length; data.squares = { A: a, B: b }; addScore(ctx, id, 'together'); }
+      if (S.done) return; S = { ...S, done: ctx.now() }; const q = grade([...S.g].map(Number)), t = Math.max(1, Math.round(time())), data = { id, mode: o.kind, level: S.level, seconds: t, hints: S.hints, checks: S.checks, hardest: q.hardest, who: o.shared ? ['A', 'B'] : [me] }; let tell = true;
+      if (o.shared) { const at = S.done; await store.patch(o.key, s => s && s.id === id ? { ...s, done: s.done || at, told: s.told || me } : s); tell = store.get(o.key)?.told === me; data.squares = { A: S.by.filter(x => x === 'A').length, B: S.by.filter(x => x === 'B').length }; if (tell) addScore(ctx, id, 'together'); }
       else keep();
       if (o.kind === 'daily') { await store.patch(K + 'days', d => { d = { ...(d || {}) }; d[o.day] = { ...(d[o.day] || {}) }; d[o.day][me] ||= { t, hints: S.hints, checks: S.checks }; for (const k of Object.keys(d).sort().slice(0, -40)) delete d[k]; return d; }); addScore(ctx, id + me, 'daily', me); }
-      ctx.event('sudoku.finished', data); if (race) await finishRace(t); said = { text: endText(q), acts: [['Another', menu]], big: true }; draw(); say();
+      if (tell) ctx.event('sudoku.finished', data); if (race) await finishRace(t); if (dead || root.querySelector('.sud-grid') !== grid) return; said = { text: endText(q), acts: [['Another', menu]], big: true }; draw();
     }
     async function finishRace(t) {
-      await store.patch(K + 'race', r => r && r.id === id && !r.end[me] ? { ...r, end: { ...r.end, [me]: t }, fill: { ...r.fill, [me]: t < 1e8 ? 1 : r.fill[me] || 0 } } : r); const r = R();
-      if (r?.id === id && r.end.A && r.end.B) { const w = r.end.A === r.end.B ? null : r.end.A < r.end.B ? 'A' : 'B'; if (w && r.end[w] < 1e8) { addScore(ctx, id, 'race', w); ctx.event('sudoku.won', { mode: 'race', level: r.level, who: w, seconds: r.end[w] }); } }
+      await store.patch(K + 'race', r => { if (!r || r.id !== id || r.end[me]) return r; r = { ...r, end: { ...r.end, [me]: t }, fill: { ...r.fill, [me]: t < 1e8 ? 1 : r.fill[me] || 0 } }; if (r.end.A && r.end.B) r.told ||= me; return r; }); const r = R();
+      if (r?.id === id && r.told === me) { const w = r.end.A === r.end.B ? null : r.end.A < r.end.B ? 'A' : 'B'; if (w && r.end[w] < 1e8) { addScore(ctx, id, 'race', w); ctx.event('sudoku.won', { id, mode: 'race', level: r.level, who: w, seconds: r.end[w] }); } }
     }
     function endText(q = grade([...S.g].map(Number))) {
-      if (race) { const r = R(), a = r.end[me], b = r.end[other], f = x => x >= 1e8 ? 'conceded' : clock(x); return !b ? `Home in ${f(a)}. ${name(other)} is still out there.` : a === b ? `A dead heat at ${f(a)}.` : `${a < b ? 'You win' : name(other) + ' wins'}. You ${f(a)}, ${name(other)} ${f(b)}.`; }
+      if (race) { const r = R(), a = r.end[me], b = r.end[other], f = x => x >= 1e8 ? 'conceded' : clock(x); return !a ? '' : a >= 1e8 ? !b || b >= 1e8 ? 'You conceded this one.' : `${name(other)} wins in ${f(b)}. You conceded.` : !b ? `Home in ${f(a)}. ${name(other)} is still out there.` : a === b ? `A dead heat at ${f(a)}.` : `${a < b ? 'You win' : name(other) + ' wins'}. You ${f(a)}, ${name(other)} ${f(b)}.`; }
       const help = S.hints || S.checks ? ` With ${[S.hints && count(S.hints, 'hint'), S.checks && count(S.checks, 'check')].filter(Boolean).join(' and ')}.` : ' No help asked for.';
       return o.shared ? `Done. ${name('A')} wrote ${count(S.by.filter(x => x === 'A').length, 'square')}, ${name('B')} wrote ${S.by.filter(x => x === 'B').length}.${help}` : `Solved in ${clock(S.t)}. The hardest thing in it was: ${q.hardest.toLowerCase()}.${help}`;
     }
     const showBad = () => { bad = new Set(wrong()); said = null; draw(); };
-    function check() { const w = wrong(), n = S.v.filter((x, i) => x && !fixed(i)).length; S.checks++; keep(); bad = new Set(w); said = { text: !n ? 'Nothing of yours on the grid yet.' : w.length ? `${w.length === 1 ? 'One is' : w.length + ' are'} wrong, marked in red.` : n === 1 ? 'Your one number is right.' : `All ${n} of yours are right.` }; draw(); }
+    function check() { const w = wrong(), n = S.v.filter((x, i) => x && !fixed(i)).length; tally(s => ({ ...s, checks: s.checks + 1 })); bad = new Set(w); said = { text: !n ? 'Nothing of yours on the grid yet.' : w.length ? `${w.length === 1 ? 'One is' : w.length + ' are'} wrong, marked in red.` : n === 1 ? 'Your one number is right.' : `All ${n} of yours are right.` }; draw(); }
     function hint() {
-      if (S.done) return; if (wrong().length) { said = { text: 'Something already on the grid is wrong, so a hint would be built on sand.', acts: [['Show me where', () => { S.checks++; showBad(); }]] }; return draw(); }
+      if (S.done) return; if (wrong().length) { said = { text: 'Something already on the grid is wrong, so a hint would be built on sand.', acts: [['Show me where', () => { tally(s => ({ ...s, checks: s.checks + 1 })); showBad(); }]] }; return draw(); }
       const c = candidates(S.v); for (let i = 0; i < 81; i++) { c[i] &= ~(S.out[i] || 0); if (S.m[i] >> answer[i] - 1 & 1) c[i] &= S.m[i]; }
       const s = nextStep(S.v, c); if (!s) { said = { text: 'No step I can put into words from here.' }; return draw(); }
-      S.hints++; keep(); lit = { look: [], out: [] };
-      const doIt = () => { if (s.put) { const [i, d] = s.put; sel = new Set([i]); cur = i; lit = null; type(d, 'v'); } else { const ch = new Map(); S = { ...S, out: { ...S.out } }; for (const [i, d] of s.out) { S.out[i] = (S.out[i] || 0) | 1 << d - 1; const a = ch.get(i) || [i, S.v[i], S.c[i], S.m[i]]; a[2] &= ~(1 << d - 1); a[3] &= ~(1 << d - 1); ch.set(i, a); } write([...ch.values()]); said = { text: 'Crossed out, and remembered for the next hint.', acts: [['Next hint', hint]] }; } draw(); };
+      tally(s => ({ ...s, hints: s.hints + 1 })); lit = { look: [], out: [] };
+      const doIt = () => { if (s.put) { const [i, d] = s.put; sel = new Set([i]); cur = i; lit = null; type(d, 'v'); } else { const ch = new Map(); tally(x => { const out = { ...x.out }; for (const [i, d] of s.out) out[i] = (out[i] || 0) | 1 << d - 1; return { ...x, out }; }); for (const [i, d] of s.out) { const a = ch.get(i) || [i, S.v[i], S.c[i], S.m[i]]; a[2] &= ~(1 << d - 1); a[3] &= ~(1 << d - 1); ch.set(i, a); } write([...ch.values()].filter(([i, , c, m]) => S.c[i] !== c || S.m[i] !== m)); said = { text: 'Crossed out, and remembered for the next hint.', acts: [['Next hint', hint]] }; } draw(); };
       const why = () => { lit = { look: s.look, out: s.put ? [s.put[0]] : s.out.map(x => x[0]), put: !!s.put }; const gone = {}; for (const [i, d] of s.out || []) (gone[d] ||= []).push(i);
         said = { hint: 1, head: s.tech, text: s.text + (s.out ? ' Cross out ' + Object.entries(gone).map(([d, a]) => `${d} from ${a.map(i => `r${(i / 9 | 0) + 1}c${i % 9 + 1}`).join(', ')}`).join('; ') + '.' : ''), acts: [[s.put ? 'Write it' : 'Cross them out', doIt]] }; draw(); };
       said = { hint: 1, text: s.nudge, acts: [['Tell me why', why]] }; draw();
     }
 
-    function say() { const e = $('.say'); e.className = 'say' + (said?.big ? ' big' : ''); e.innerHTML = said ? `${said.head ? `<h3>${said.head}</h3>` : ''}<p>${said.text}</p>${(said.acts || []).map((a, i) => `<button class="btn alt" data-a="${i}">${a[0]}</button>`).join('')}` : S.done ? `<p>${endText()}</p>` : `<p class="quiet keys">Arrows move. ${race ? '' : 'H for a hint. '}Shift and a number writes a corner note, Alt a centre note. Z, X and C change what the numbers write.</p>`;
+    function say() { const e = $('.say'); if (S.done && !said) said = { text: endText(), acts: [['Another', menu]], big: true }; e.className = 'say' + (said?.big ? ' big' : ''); e.innerHTML = said ? `${said.head ? `<h3>${said.head}</h3>` : ''}<p>${said.text}</p>${(said.acts || []).map((a, i) => `<button class="btn alt" data-a="${i}">${a[0]}</button>`).join('')}` : `<p class="quiet keys">Arrows move. ${race ? '' : 'H for a hint. '}Shift and a number writes a corner note, Alt a centre note. Z, X and C change what the numbers write.</p>`;
       e.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { said.acts[+b.dataset.a][1](); grid.focus({ preventScroll: true }); }); }
     function draw() {
       const d = sel.size === 1 ? S.v[cur] : 0, near = sel.size === 1 ? new Set(PEERS[cur]) : new Set(), left = Array(10).fill(9); S.v.forEach(x => left[x]--);
@@ -119,7 +122,7 @@ export function sudoku(root, ctx, back) {
         if (fixed(i)) k.push('given'); else if (v && o.shared) k.push('by' + S.by[i]); if (sel.has(i)) k.push('sel'); else if (lit?.out.includes(i)) k.push(lit.put ? 'goal' : 'out'); else if (lit?.look.includes(i)) k.push('look'); else if (d && v === d) k.push('same'); else if (near.has(i) && !lit) k.push('near'); if (bad.has(i)) k.push('bad'); if (theirs?.i === i) k.push('them', 'them' + other);
         e.className = k.filter(Boolean).join(' '); e.setAttribute('aria-label', `row ${(i / 9 | 0) + 1} column ${i % 9 + 1}, ${v || 'empty'}`); e.setAttribute('aria-selected', sel.has(i));
         const m = digits(S.m[i]), c = digits(S.c[i]); e.innerHTML = v ? v : (c.length ? c.map((x, n) => `<i class="n${n}">${x}</i>`).join('') : '') + (m.length ? `<u class="${m.length > 5 ? 'many' : ''}">${m.join('')}</u>` : ''); });
-      grid.setAttribute('aria-activedescendant', 'sq' + cur); root.querySelectorAll('[data-d]').forEach(b => { const n = left[+b.dataset.d]; b.querySelector('i').textContent = n > 0 ? n : ''; b.classList.toggle('used', n <= 0); });
+      $('.sud-play').classList.toggle('over', !!S.done); grid.setAttribute('aria-activedescendant', 'sq' + cur); root.querySelectorAll('[data-d]').forEach(b => { const n = left[+b.dataset.d]; b.querySelector('i').textContent = n > 0 ? n : ''; b.classList.toggle('used', n <= 0); });
       root.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-checked', b.dataset.m === mode)); $('[data-k=undo]').disabled = !undo.length || !!S.done; $('[data-k=redo]').disabled = !redo.length || !!S.done; say(); bars(); tick0();
     }
     function bars() { const r = race && R(); $('.bars').innerHTML = race && r ? [me, other].map(p => `<div class="bar bar${p}"><span>${p === me ? 'You' : name(p)}</span><div role="img" aria-label="${pc(r.fill[p] || 0)}"><b style="width:${(r.fill[p] || 0) * 100}%"></b></div></div>`).join('') : o.shared ? `<p class="who"><span class="dot dot${me}"></span>You <span class="dot dot${other}"></span>${name(other)}${live.here().includes(other) ? ', here now' : ', not here just now'}</p>` : ''; }
@@ -142,8 +145,8 @@ export function sudoku(root, ctx, back) {
     addEventListener('keydown', onKey);
     const timer = setInterval(() => { if (!S.done && !o.shared && !race && !document.hidden) { S = { ...S, t: S.t + 1 }; if (++ticking % 15 === 0) keep(); } if (!S.done) tick0(); }, 1000);
     const offs = [() => clearInterval(timer), () => removeEventListener('keydown', onKey), () => removeEventListener('pointerup', up), () => { if (!S.done) keep(); }];
-    if (o.shared) { offs.push(store.on(o.key, s => { if (!s || s.id !== id) { said = { text: `${name(other)} has set out a new grid.`, acts: [['Go to it', () => play(o)]] }; return say(); } S = s; draw(); }), live.on('cafe:look', d => { if (d.id === id) { theirs = d.i < 0 ? null : d; draw(); } }), live.onHere(() => { bars(); }), () => live.send('cafe:look', { id, i: -1 })); look(cur); const again = setInterval(() => look(cur), 5000); offs.push(() => clearInterval(again)); }
-    if (race) offs.push(store.on(K + 'race', r => { if (!r || r.id !== id) { said = { text: `${name(other)} has set a new race.`, acts: [['See it', menu]] }; return say(); } bars(); if (S.done) say(); }));
+    if (o.shared) { offs.push(store.on(o.key, s => { if (!s || s.id !== id) { said = { text: `${name(other)} has set out a new grid.`, acts: [['Go to it', () => play(o)]] }; return say(); } S = s; if (S.done) said = null; else if (!S.v.includes(0)) full(); draw(); }), live.on('cafe:look', d => { if (d.id === id) { theirs = d.i < 0 ? null : d; draw(); } }), live.onHere(() => { bars(); }), () => live.send('cafe:look', { id, i: -1 })); look(cur); const again = setInterval(() => look(cur), 5000); offs.push(() => clearInterval(again)); }
+    if (race) offs.push(store.on(K + 'race', r => { if (!r || r.id !== id) { said = { text: `${name(other)} has set a new race.`, acts: [['See it', menu]] }; return say(); } bars(); if (S.done) { said = null; say(); } }));
     stop = () => offs.forEach(f => f && f()); draw(); grid.focus({ preventScroll: true });
   }
   menu(); return () => { dead = true; stop(); };

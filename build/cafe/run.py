@@ -1,3 +1,4 @@
+"""Opens a page from build/cafe and runs a script in it: python3 tools/dev.py run build/cafe/run.py sud.html build/cafe/sud1.js"""
 import sys,json,pathlib,mimetypes
 from playwright.sync_api import sync_playwright
 R=pathlib.Path(__file__).resolve().parents[2]; sys.stdout.reconfigure(encoding='utf-8')

@@ -70,7 +70,7 @@ export function transfer(S, k, buyer, price) {
 }
 const empties = S => 1 - clamp((S.housing.vac - .07) * 1.5, 0, .3);
 // A household gives up its home. If it owned it, it is sold: to the land company when that makes sense, otherwise to landlords elsewhere.
-function sell(S, k, h, cut = 1) { const price = r2(k.value * .97 * empties(S) * cut), land = firm(S, 'land'); const to = land && S.housing.vac < .08 && bal(S, 'land') > price * 1.5 && debt(S, 'land') < land.plant * K.ltv ? 'land' : 'w:funds'; transfer(S, k, to, price); k.rent = marketFor(S, k); for (const L of S.bank.loans) if (L.who === h.id && L.home === k.id && L.bal > 0) repay(S, L, L.bal); }
+function sell(S, k, h, cut = 1) { const price = r2(k.value * .97 * empties(S) * cut), land = firm(S, 'land'); const to = land && bal(S, 'land') > price * 1.5 && debt(S, 'land') < land.plant * K.ltv ? 'land' : 'w:funds'; transfer(S, k, to, price); k.rent = marketFor(S, k); for (const L of S.bank.loans) if (L.who === h.id && L.home === k.id && L.bal > 0) repay(S, L, L.bal); }
 export function vacate(S, h) { const k = h.home && homeOf(S, h.home); if (k) { if (k.owner === h.id) sell(S, k, h); k.hh = null; k.void = 0; } for (const o of S.homes) if (o.owner === h.id) sell(S, o, h); h.home = null; h.tenure = 'rent'; touch(S); }
 // For the bank: take back a home with a mortgage gone bad. It is sold at a discount, the loan is paid off as far as it goes,
 // and the family stays on as tenants, so nobody is thrown out on the street by a spreadsheet.

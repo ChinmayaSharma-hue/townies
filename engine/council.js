@@ -8,13 +8,13 @@ import { CATS, CK, WAGE, NEIGH, HOURS } from './data.js';
 import * as bank from './bank.js'; import * as trade from './trade.js'; import { month as runMonth } from './month.js';
 
 export const K = {
-  start: { income: .08, sales: .05, property: .008, profit: .1 },   // opening rates: they just about pay for opening services. Building anything means raising more, or borrowing
+  start: { income: .07, sales: .05, property: .008, profit: .1 },   // opening rates: they just about pay for opening services. Building anything means raising more, or borrowing
   grant: 2600, grantCap: 9,                 // outside grant in cents per head a month; it shrinks once the town is sitting on 9 months of spending
   supplies: .3, clerks: [1.3, 260],         // each dollar of public wages needs 30c of supplies; 1.3 clerks plus one per 260 people
   rise: .09, fall: .055,                    // services improve by 9% of the gap a month and fade by 5.5% (half gone in a year)
   lotFee: 340000, lotFeeMax: 12,            // builders pay the town $3,400 for each new home on its streets
   bondYears: 5, taxMax: { income: .45, sales: .25, property: .04, profit: .5 }, step: { income: .05, sales: .05, property: .006, profit: .1 },   // most a tax may move in a month
-  idle: 9,                                  // months of spending the town may sit on. If nobody at the town hall decides anything for a year, half the excess goes back to residents
+  idle: 6,                                  // months of spending the town may sit on. If nobody at the town hall decides anything for a year, half the excess goes back to residents
   projectsAtOnce: 3, laws: 8, lawCost: 45000, reserve: 1.5,
 };
 // Staff each service needs at level 1. REAL.md rows 35 and 36: a teacher per 15.4 pupils plus about four helpers for every ten teachers; about 2.6
@@ -32,7 +32,7 @@ export const SK = Object.keys(SERVICES);
 // fx: numbers other parts of the town read with effect(S, name). Names ending in * multiply; the rest add up.
 export const PROJECTS = {
   street: { name: 'A new street', cost: 6800000, months: 2, at: 0, many: 1, lots: 18, run: 15000, text: 'Room for 18 more homes.' },
-  works: { name: 'Works yard', cost: 15000000, months: 3, at: 60, many: 14, zone: 'works', run: 40000, fx: { mood: -.5 }, text: 'A level yard by the line, big enough to tempt one new employer. It does not promise one, and the neighbours will hear it.' },
+  works: { name: 'Works yard', cost: 15000000, months: 2, grant: .4, at: 40, many: 24, zone: 'works', run: 40000, fx: { mood: -.5 }, text: 'A level yard by the line, big enough to tempt one new employer. It does not promise one, and the neighbours will hear it.' },
   park: { name: 'A park', cost: 4200000, months: 2, at: 60, many: 4, run: 45000, fx: { mood: 1.5 }, text: 'Somewhere to sit. People near it are happier.' },
   siding: { name: 'Goods siding', cost: 26000000, months: 5, at: 90, run: 90000, grant: .2, fx: { 'freight*': .78 }, text: 'Cheaper to send goods out and bring them in.' },
   school: { name: 'First school', cost: 24000000, months: 5, at: 120, run: 110000, grant: .4, fx: { mood: 1 }, text: 'A proper school. Slow to pay back, and then it never stops.' },

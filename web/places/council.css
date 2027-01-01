@@ -1,0 +1,12 @@
+.p-council{min-height:100vh;height:100vh;display:flex;flex-direction:column;background:var(--teal);color:var(--ink)}
+.p-council header{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:12px 18px;color:var(--paper);background:var(--ink)}.p-council header h1{font-size:26px}.p-council header p{margin:0}
+.p-council .cols{flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 1fr;gap:16px;padding:16px}
+.p-council section{background:var(--paper);border-radius:14px;min-height:0;display:flex;flex-direction:column;overflow:hidden}.p-council .side{display:block;overflow:auto;padding:16px 18px}.p-council .side h2{font-size:20px;margin:0 0 8px}.p-council .side h2:not(:first-child){margin-top:20px}
+.p-council .tabs{display:flex;flex-wrap:wrap;background:#e9d9b4}.p-council .tabs button{border:0;background:none;padding:12px 14px;font-weight:700;cursor:pointer}.p-council .tabs button[aria-selected=true]{background:var(--paper)}
+.p-council .pane{overflow:auto;padding:14px 16px;flex:1}.p-council .it{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px;border-radius:10px;margin-bottom:8px;background:#f6e6c3}.p-council .it.on{background:var(--butter);outline:3px solid var(--teal)}.p-council .it>div{flex:1}.p-council .it>.no{max-width:190px;text-align:right}
+.p-council p{margin:0 0 6px}.p-council h3{font-size:18px;margin-bottom:4px}.p-council .sm{font-size:17px;color:#4a4a55}.p-council .no,.p-council .n{color:var(--brick)}.p-council .y{color:#23593e}
+.p-council .sl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:2px solid #eddcb5}.p-council .sl input{grid-column:1/-1;width:100%;accent-color:var(--red);height:26px}
+.p-council .law{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.p-council .law input,.p-council .law select{padding:8px;border:2px solid #cdb98d;border-radius:8px;background:#fff9ec}.p-council .law input{width:90px;margin-right:6px}.p-council [hidden]{display:none}
+.p-council .row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.p-council ul{margin:0 0 10px;padding-left:22px}.p-council .bill{border-top:2px solid #eddcb5;padding:10px 0}.p-council th{text-align:left;font-weight:500;padding:3px 16px 3px 0}.p-council td{font-weight:700}
+@media(max-width:800px){.p-council{height:auto}.p-council .cols{display:block;padding:10px}.p-council section{margin-bottom:12px}.p-council .pane{max-height:60vh}}
+.p-council section .btn.alt{background:#ecd8a9}

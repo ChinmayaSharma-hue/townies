@@ -1,0 +1,12 @@
+@import '/web/screens/kit.css';
+.p-floor{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.p-floor header{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--ink)}.p-floor header h1{font-size:20px;white-space:nowrap}.p-floor header .k-tabs{margin:0 auto}.p-floor .btn.small{white-space:nowrap}
+.p-floor .main{flex:1;min-height:0;overflow:auto;padding:12px 16px;display:flex;flex-direction:column}.p-floor .main>*{flex:1 0 auto}
+.p-floor .cols{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.p-floor .cols.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.p-floor .stack{display:flex;flex-direction:column;gap:12px}.p-floor .stack>.k-card:last-child{flex:1}
+.p-floor .k-card{display:flex;flex-direction:column;gap:8px}.p-floor .k-card h3{margin:0}.p-floor h2{font-size:22px}.p-floor .k-card ul{margin:0;padding-left:20px}
+.p-floor .head{display:flex;align-items:center;gap:14px}.p-floor .head h2{margin-right:auto;min-width:0}.p-floor .px{font:400 24px/1 var(--big)}
+.p-floor .acts{display:flex;gap:10px;flex-wrap:wrap}.p-floor .row{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:flex-start}
+.p-floor .book{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid var(--line);padding-top:8px}.p-floor .flags>div{border-top:1px solid var(--line);padding:9px 0}
+.p-floor .k-figs b,.p-floor .k-figs .k-open{font-size:22px}
+@media (max-width:800px){.p-floor header{flex-wrap:wrap;gap:8px;padding:8px 12px}.p-floor header .k-tabs{order:3;flex-basis:100%}.p-floor .main{padding:10px}.p-floor .cols,.p-floor .cols.even{grid-template-columns:minmax(0,1fr)}.p-floor .head{flex-wrap:wrap}.p-floor .head h2{flex-basis:100%}.p-floor .book{gap:12px}}

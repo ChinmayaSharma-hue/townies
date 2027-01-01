@@ -1,4 +1,9 @@
-# Spoilers: the mystery and the plan for chapters.js (not written yet)
+# Spoilers: the mystery, and the plan chapters.js was written from
+Built: all four seasons are in chapters.js (SCENES, CLUES, PRINTED = what the Gazette prints on fixed months, ANSWER, SOLVED, CONFESSED, WRONG). Where this plan and chapters.js differ, chapters.js is right.
+Month 1 is March, so January is month 11, 23, 35, 47: anything about the yearly coat of paint must fall there. Year 4 ends with month 48, in February.
+TELL in story.js (45) is the month of the confession if nobody has solved it. Clues are held back by month only (st.t), never by what the players chose, so nobody can miss one.
+Read everything in order with: node build/story/story.test.mjs print
+
 Answer: who = Inspector Grudge. Old town name = Grumbold (8 letters; the boiler and the power firm carry it). Why = so nobody could collect the town's debt.
 31 years before the first evening Grudge was Augustin Lamb, youngest mayor (24), who sold 35-year bonds to Oldquay for a ship canal (now the long straight duck pond). He repaints the blank sign each January, takes old doormats that say the name, and sends his pay to the Oldquay widows' savings society. He typed the letters inviting the two players, so strangers could give the town a new name. Bonds lapse at midnight at the end of year four.
 CR bought a box at an Oldquay auction for the box; the bonds are in it. Mayor Strand is CR's secret investor because she wants it; her mother lost her savings in the bonds. Quill, Fairweather, Pettifer and Bell guessed long ago and stayed kind.

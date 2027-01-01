@@ -1,4 +1,12 @@
-# Server: where it stands (2027-01-01, stopped early to save usage)
+# Online play: server/home.py, web/store-online.js, tools/deploy.py
+**Works** (2027-01-01): `python3 tools/dev.py run server/tests/home.py` plays two separate browsers against the server: sign-in, private keys, 120 clashing writes, going offline, a killed server, four months with the same town, every place opening. Deployed to a small Debian machine; cron brought it back within a minute of being killed.
+**Written but not tested**: playing through the network from two homes; more than a few hours; `--new-town`; `--remove`; restoring a backup; a reboot.
+**Missing or broken**: plain http, so browsers refuse the microphone (library recordings) except on localhost; it needs https, for example `tailscale serve`, set up by the machine's owner. A locked plan and a sealed letter can be seen early by someone who looks with developer tools.
+**Next, in order**: play from two homes; https; hide locked plans on the server.
+**How to run its checks**: the command above. Deploy and update: `python3 tools/dev.py deploy USER@HOST`, codes: add `--codes`.
+**Decisions and why**: one small Python file instead of Cloudflare, because the machine is private and has only Python. It listens on the Tailscale address only, and each player has a code. Never put codes or the machine's address in this public repository.
+
+# The Cloudflare version (older, unfinished)
 NOTHING HAS BEEN RUN OR TESTED YET. No server or browser was started. Nothing was installed, published or uploaded.
 ## Written, untested
 - server/worker.js: front gate (paths, Origin and Sec-Fetch-Site checks, headers, files only after sign-in). server/wrangler.jsonc, server/build-id.js (default 'dev').
