@@ -1,0 +1,9 @@
+import { start, step } from './lib.js';
+export default async (E, log) => {
+  // One founder, 160 hours, no staff, exporting everything to all three towns. Profit is before the founder's pay.
+  const T = E.trade, D = E.data, towns = Object.keys(D.NEIGH);
+  const go = (cat, q, mult, seed, style = [0, 0, 0], who = towns, people = 1) => { const S = E.create(seed), f = S.firms.A, p = E.state.newProduct(S, f, { cat, q, local: 0, style }), cap = Math.floor(160 * people / (D.CATS[cat].hrs * D.hrsQ(q))); for (const t of who) p.export[t] = Math.round(D.CATS[cat].base * mult); const prof = [], sent = []; for (let i = 0; i < 24; i++) { step(E, S, () => { T.buyMaterials(S, f, p, Math.max(0, Math.min(cap, Math.round((sent.length ? sent[sent.length - 1] * 1.25 : 15) + 3 - p.stock)))); }); const h = f.hist[f.hist.length - 1]; prof.push(h.profit / 100); sent.push(towns.reduce((s, t) => s + (p.sent[t] || 0), 0)); } const A = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length); return { cap, m1_3: [A(prof.slice(0, 3)), A(sent.slice(0, 3))], m10_12: [A(prof.slice(9, 12)), A(sent.slice(9, 12))], m22_24: [A(prof.slice(21)), A(sent.slice(21))], rep: +(S.world.neigh.sootley.rep.A || 0).toFixed(2) }; };
+  log('profit per month in dollars, units per month'); for (const c of ['clothes', 'home', 'food', 'gadget', 'treats']) for (const [q, m] of [[5, .75], [5, .9], [5, 1.1], [7, 1.1], [3, .6]]) log(c, 'q' + q, 'x' + m, go(c, q, m, 11));
+  log('styled for Marrowfield only', go('clothes', 6, 1, 11, [-.5, .1, .4], ['marrowfield'])); log('styled for Oldquay, one town', go('clothes', 6, 1, 11, [.4, .2, -.1], ['oldquay'])); log('ten staff, good style', go('clothes', 7, 1.1, 11, [0, 0, .1], towns, 10));
+  const S = E.create(11), p = E.state.newProduct(S, S.firms.A, { cat: 'clothes', q: 6, local: .2 }); step(E, S); log(T.quoteExport(S, p, 'marrowfield', 3600));
+};

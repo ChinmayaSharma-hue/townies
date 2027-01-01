@@ -1,0 +1,109 @@
+.p-house{position:relative;height:100vh;height:100dvh;overflow:hidden;background:var(--deep)}
+.p-house .street,.p-house .street svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.p-house .house{cursor:pointer}
+.p-house .cards{position:absolute;left:50%;bottom:10px;width:min(1040px,98vw);transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.p-house .card{color:var(--paper);text-align:center;padding:4px 8px}
+.p-house .card h2{font-size:22px}
+.p-house .card p{margin:3px 0 7px;font-size:17px;line-height:1.25;min-height:21px}
+.p-house .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.p-house .card .btn{padding:6px 15px;margin-bottom:4px;font-size:17px}
+.p-house .inside{height:100%;display:grid;grid-template:58px 1fr 0/1fr;background:var(--deep)}
+.p-house .inside.arranging{grid-template:58px 1fr 112px/306px 1fr}
+.p-house header{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 16px 2px;color:var(--paper)}
+.p-house header h1{font-size:21px;white-space:nowrap}
+.p-house header .btn{padding:6px 15px;font-size:17px}
+.p-house nav{display:flex;gap:4px;margin:0 auto}
+.p-house nav button,.p-house .tabs button{border:0;background:none;padding:6px 13px;border-radius:9px;font-weight:700;font-size:17px;cursor:pointer;color:inherit}
+.p-house nav button.on{background:var(--night)}
+.p-house .room{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto hidden}
+.p-house .room svg{display:block;width:100%;height:100%;max-height:100%}
+.p-house .room svg text{user-select:none}
+.p-house .thing{cursor:pointer;outline:none}
+.p-house .arranging .thing{cursor:grab;touch-action:none}
+.p-house .thing .hit{fill:transparent}
+.p-house .arranging .thing:hover .hit,.p-house .thing:focus-visible .hit{stroke:var(--butter);stroke-width:2.5;stroke-dasharray:2 7;stroke-linecap:round}
+.p-house .thing.sel .hit{stroke:var(--paper);stroke-width:3.5;stroke-dasharray:2 8;stroke-linecap:round;fill:rgba(255,245,225,.14)}
+.p-house .thing.off .p-house-flame{display:none}
+.p-house .under{position:relative;min-width:0;color:var(--paper)}
+.p-house .status{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);margin:0;background:var(--deep);padding:5px 15px;border-radius:12px;font-size:17px;white-space:nowrap}
+.p-house .status:empty{display:none}
+.p-house .tools{display:flex;flex-wrap:wrap;gap:5px 18px;align-items:center;justify-content:center;padding:2px 14px 8px;height:100%;align-content:center}
+.p-house .tools p{margin:0}
+.p-house .tools .btn{padding:5px 13px;font-size:17px}
+.p-house .sw{display:flex;flex-wrap:wrap;gap:7px}
+.p-house .sw button{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;padding:0;box-shadow:0 0 0 2px rgba(20,32,58,.25)}
+.p-house .sw button.on{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--ink)}
+.p-house .tools .sw button{width:27px;height:27px;box-shadow:0 0 0 2px rgba(255,245,225,.2)}
+.p-house .tools .sw button.on{box-shadow:0 0 0 2px var(--deep),0 0 0 5px var(--paper)}
+.p-house .panel{grid-row:2/4;background:var(--paper);border-radius:0 16px 0 0;display:flex;flex-direction:column;min-height:0;color:var(--ink)}
+.p-house .tabs{display:flex;padding:8px 8px 4px}
+.p-house .tabs button{padding:6px 9px}
+.p-house .tabs button.on{background:var(--butter)}
+.p-house .panel .body{flex:1;overflow:auto;padding:4px 12px 14px;min-height:0;scrollbar-width:thin;scrollbar-color:#cdb98d transparent}
+.p-house .panel h3{font-size:18px;margin:10px 0 7px}
+.p-house .panel select{width:100%;padding:8px 10px;border-radius:10px;border:2px solid #cdb98d;background:#fff0d2;margin-bottom:10px;font-weight:700}
+.p-house .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.p-house .grid>p{grid-column:1/-1}
+.p-house .th{border:0;background:#dbe4d4;border-radius:10px;padding:5px;cursor:pointer;display:grid;place-items:center;overflow:hidden;min-width:0}
+.p-house .th:hover{background:#c9dad0}
+.p-house .th.on{outline:3px solid var(--red);outline-offset:-3px}
+.p-house .th svg{max-width:100%}
+.p-house .grid.wide .th{padding:0}
+.p-house .views{display:grid;gap:9px}
+.p-house .views .th{padding:0 0 5px;grid-template-columns:120px 1fr;text-align:left;gap:10px;font-weight:700;padding:0}
+.p-house .views .th svg{display:block;width:120px}
+.p-house .small{font-size:17px;margin:6px 0;color:#4b5570}
+.p-house dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:22px 26px;max-width:min(860px,94vw);max-height:94vh;overflow:auto}
+.p-house dialog::backdrop{background:rgba(9,22,44,.62)}
+.p-house dialog h2{font-size:24px;margin-right:40px}
+.p-house dialog h3{font-size:18px;margin:14px 0 8px}
+.p-house .shut{position:absolute;right:12px;top:12px;width:40px;height:40px;border:0;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.p-house .shut:hover{background:var(--butter)}
+.p-house dialog.paint{width:min(470px,94vw);margin-right:max(3vw,10px)}
+.p-house .two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:12px}
+.p-house .leave .grid{grid-template-columns:repeat(4,1fr)}
+.p-house .chosen{display:grid;justify-items:center;gap:4px;margin-bottom:8px}
+.p-house textarea{width:100%;border:2px solid #cdb98d;border-radius:10px;background:#fffaf0;padding:10px;font-family:var(--hand);font-size:19px;resize:vertical;margin:10px 0}
+.p-house .leave .sw{justify-content:center}
+.p-house .leave .sw button{width:25px;height:25px}
+.p-house details{margin-top:8px}
+.p-house summary{cursor:pointer;font-weight:700}
+.p-house .line{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.p-house .link{border:0;background:none;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:700;color:var(--brick)}
+.p-house .parcel{display:grid;justify-items:center;gap:8px;text-align:center;min-width:min(420px,80vw);padding:10px 0 4px}
+.p-house .parcel h2{margin:0}
+.p-house .parcel p{margin:0}
+.p-house blockquote{margin:6px 0;font-family:var(--hand);font-size:21px;line-height:1.5;max-width:540px;white-space:pre-wrap;text-align:left;overflow-wrap:anywhere}
+.p-house .pop{animation:house-pop .5s cubic-bezier(.3,1.5,.6,1)}
+.p-house .say{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:12px;opacity:0;pointer-events:none;transition:.3s;z-index:5;max-width:92vw}
+.p-house .say.up{opacity:1;transform:translate(-50%,0)}
+.p-house .p-house-flame{transform-box:fill-box;transform-origin:50% 100%;animation:house-flick 1.7s ease-in-out infinite alternate}
+.p-house .p-house-train{animation:house-train 14s ease-in-out infinite alternate}
+.p-house .p-house-pass{animation:house-pass 34s linear infinite}
+.p-house .p-house-boat{animation:house-boat 7s ease-in-out infinite alternate}
+.p-house .p-house-snow{animation:house-snow 16s linear infinite}
+.p-house .p-house-smoke circle{animation:house-smoke 5s ease-in-out infinite alternate}
+@keyframes house-pop{from{transform:scale(.5);opacity:0}}
+@keyframes house-flick{from{transform:scale(1,1)}to{transform:scale(.95,1.07)}}
+@keyframes house-train{to{transform:translateX(112px)}}
+@keyframes house-pass{0%{transform:translateX(-230px)}45%,100%{transform:translateX(360px)}}
+@keyframes house-boat{to{transform:translate(16px,2px)}}
+@keyframes house-snow{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
+@keyframes house-smoke{to{transform:translate(7px,-7px)}}
+@media (max-width:760px){
+.p-house .cards{grid-template-columns:1fr;gap:8px;width:94vw;bottom:14px}
+.p-house .card{background:rgba(16,42,76,.9);border-radius:14px;padding:9px}
+.p-house header{flex-wrap:wrap;gap:6px 8px;padding:8px 10px;justify-content:space-between}
+.p-house header h1{display:none}
+.p-house nav{order:3;width:100%;justify-content:center}
+.p-house .inside{grid-template:auto 1fr 44px/1fr}
+.p-house .inside.arranging{grid-template:auto minmax(200px,38vh) auto 1fr/1fr}
+.p-house .arranging .panel{grid-row:4;border-radius:16px 16px 0 0}
+.p-house .room{justify-content:flex-start}
+.p-house .room svg{width:auto;height:100%;max-height:520px;aspect-ratio:1200/520;flex:none}
+.p-house .status{white-space:normal;width:94vw;text-align:center;bottom:6px;background:none}
+.p-house .grid{grid-template-columns:repeat(4,1fr)}
+.p-house .two{grid-template-columns:1fr}
+.p-house .tools .btn{padding:5px 10px}
+.p-house dialog{padding:18px 16px}
+}

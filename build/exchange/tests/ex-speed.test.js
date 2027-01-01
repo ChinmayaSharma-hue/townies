@@ -1,0 +1,2 @@
+import { town } from './ex-util.js';
+export default async (E, log) => { const S = town(E, 9, 1000); for (let i = 0; i < 24; i++) E.month(S, {}); const t = [], L = Object.values(S.firms).filter(f => f.listed).length; for (let i = 0; i < 36; i++) { const a = performance.now(); for (let w = 0; w < 4; w++) { E.exchange.session(S, w, []); } E.exchange.close(S); t.push(performance.now() - a); } t.sort((a, b) => a - b); return { households: S.hh.length, listed: L, median_ms: +t[18].toFixed(1), worst_ms: +t[35].toFixed(1), exKB: JSON.stringify(S.ex).length / 1024 | 0 }; };

@@ -1,0 +1,6 @@
+// Plays matches. arg: {pairs:[[styleA, styleB, seed, policy?]...], months, speed}. Returns one compact row per match.
+import * as B from '/engine/bots.js'; import { runMonth, score, wealth, jobless } from './lib.js';
+export default async (E, log, arg) => { const rows = [], M = arg?.months || 48; for (const [a, b, seed, pol = 'balanced'] of arg?.pairs || [['cheap', 'premium', 1]]) { try {
+  const S = E.create(seed, { speed: arg?.speed ?? 1 }), pa = B.player(a, 'A', seed), pb = B.player(b, 'B', seed), P = B.POLICIES[pol] || B.POLICIES.none, path = [], t0 = performance.now(); let goal = 0, years = 0;
+  for (let i = 1; i <= M; i++) { runMonth(E, S, { A: pa.plan(S), B: pb.plan(S), council: P(S, { a, b }), orders: [] }); if (i % 12 === 0) { const s = S.stats[S.stats.length - 1]; path.push([score(E, S, 'A') / 100 | 0, score(E, S, 'B') / 100 | 0, S.hh.length, +jobless(S).toFixed(3), s.score?.town ?? null]); years++; if (s.goalMet) goal++; } }
+  rows.push({ a, b, seed, pol, path, w: [wealth(E, S, 'A') / 100 | 0, wealth(E, S, 'B') / 100 | 0], goal, years, ms: Math.round(performance.now() - t0) }); } catch (e) { rows.push({ a, b, seed, pol, err: String(e.stack || e).slice(0, 300) }); } } return rows; };

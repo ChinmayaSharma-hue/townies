@@ -1,0 +1,12 @@
+import { start, step } from './lib.js';
+export default async (E, log) => {
+  // Does quoteExport tell the truth? Compare its ranges with what then happens, next month and after two years.
+  const T = E.trade, CK = E.data.CK; let n = 0, near = 0, far = 0, nFar = 0, ratio = [];
+  for (let seed = 1; seed <= 14; seed++) { const S = start(E, seed), f = S.firms.A, c = CK[seed % 9], p = E.state.newProduct(S, f, { cat: c, q: 3 + seed % 6, local: 0, style: [(seed % 3 - 1) * .4, 0, .2] }), t = Object.keys(E.data.NEIGH)[seed % 3], price = Math.round(E.data.CATS[c].base * (.7 + (seed % 5) * .1)); step(E, S); let q; const top = s => E.trade.buyMaterials(S, f, p, Math.max(0, 4000 - p.stock)) && s; E.money.pay(S, 'w:away', 'A', 900000000, 'test'); f.eq += 900000000; p.export[t] = price;
+    for (let m = 0; m < 30; m++) { step(E, S, () => { q = T.quoteExport(S, p, t, price); if (m === 0) { f.q0 = q.later; } top(S); }); const u = p.sent[t] || 0; if (m < 6) { n++; if (u >= q.units[0] - 1 && u <= q.units[1] + 1) near++; } if (m > 23) { nFar++; ratio.push(u / ((f.q0[0] + f.q0[1]) / 2)); if (u >= f.q0[0] * .8 && u <= f.q0[1] * 1.25) far++; } } delete f.q0; }
+  ratio.sort((a, b) => a - b); log({ nextMonthInRange: near + '/' + n, twoYearsInRange: far + '/' + nFar, medianOfForecast: +ratio[ratio.length >> 1].toFixed(2) });
+  // Through the council: a deal, the goods siding, ending a deal, and nonsense.
+  const S = E.create(4); const run = d => { const k = S.news.length; E.month(S, { council: d }, { check: true }); return S.news.slice(k).filter(x => x.kind === 'trade').map(x => x.text); }; const fr = () => T.landed(S, 'home', 'sootley').freight;
+  log(run({ deal: { town: 'sootley', kind: 'open', ours: .05, theirs: 0, months: 12 } })); log(run({ deal: { town: 'sootley', kind: 'open', ours: 0, theirs: 0, months: 12 } }), S.trade.deals.length); const a = fr(); S.council.built.siding = 1; log('freight with the goods siding', a, '->', fr()); if (S.trade.deals[0]) log(run({ deal: { end: S.trade.deals[0].id } })); for (const x of [{}, { end: 'x' }, { town: 5 }, null, 'hi', { town: 'sootley', kind: 'toString' }]) run({ deal: x });
+  const B = E.create(8, { households: 500 }); let w = 0; const real = T.exports; for (let i = 0; i < 3; i++) E.month(B, {}); const t0 = performance.now(); for (let i = 0; i < 200; i++) T.prices(B); const t1 = performance.now(); log('prices ms at 500 homes', +((t1 - t0) / 200).toFixed(3));
+};

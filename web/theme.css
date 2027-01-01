@@ -1,0 +1,9 @@
+/* Shared look. Flat woodblock travel-poster shapes, a calm dusk, warm windows. See docs/PLACES.md. */
+:root{--ink:#14203a;--deep:#102a4c;--night:#1d4a78;--dusk:#2f5f7a;--sea:#2b7d8c;--teal:#1f6572;--sky:#9ccbd3;--paper:#fff5e1;--butter:#fbdf9a;--rose:#f2aaa2;--red:#c93a2a;--brick:#7c2016;--leaf:#3c7a5a;--plum:#5d3059;
+--a:#c93a2a;--b:#2b7d8c; /* the two companies */
+--big:'Dela Gothic One','Zen Maru Gothic',sans-serif;--text:'Zen Maru Gothic',system-ui,sans-serif;--hand:'Klee One','Zen Maru Gothic',cursive}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:500 18px/1.45 var(--text);color:var(--ink);background:var(--deep);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--big);font-weight:400;line-height:1.1;margin:0}button,input,select,textarea{font:inherit;color:inherit}
+.btn{border:0;border-radius:10px;padding:10px 18px;font-weight:700;background:var(--red);color:var(--paper);cursor:pointer;box-shadow:0 4px 0 var(--brick)}.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brick)}.btn.alt{background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #cdb98d}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--butter);outline-offset:3px}#place{min-height:100%}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

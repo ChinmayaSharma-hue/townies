@@ -1,0 +1,8 @@
+// The real town with nobody playing. Where does the money come from and go?
+export default async (E, log, seeds) => {
+  for (const seed of seeds || [1, 2]) { const S = E.create(seed), tot = {}, res = []; let n = 0; const t0 = performance.now();
+    for (let i = 0; i < 60; i++) { try { E.month(S, {}, { check: true }); } catch (e) { log('stopped', String(e.message)); break; } n++; res.push(Math.round(S.bank.reserves / 100)); if (i >= 6) for (const k in S.world.bop) tot[k] = (tot[k] || 0) + S.world.bop[k]; }
+    const m = Math.max(1, n - 6); log(seed, { months: n, hh: S.hh.length, ms: +((performance.now() - t0) / n).toFixed(1), reserves: res.filter((x, i) => i % 12 === 0) }); log('   a month, dollars', Object.fromEntries(Object.entries(tot).map(([k, v]) => [k, Math.round(v / m / 100)]).sort((a, b) => b[1] - a[1])));
+    const wage = S.hh.flatMap(h => h.people).filter(p => p.job && p.job !== 'away'), inc = S.hh.reduce((a, h) => a + h.inc, 0); log('   imports / take-home', +(((tot['out:import'] || 0) + (tot['out:materials'] || 0)) / m / inc).toFixed(2), 'jobs', wage.length, 'out of work', S.hh.flatMap(h => h.people).filter(p => p.stage === 'adult' && !p.job).length, 'news', S.news.filter(n => n.kind === 'trade').length, 'outPerHour', +(S.firms.mill.mem.out / S.firms.mill.jobs / 160).toFixed(2));
+    log('   mill', S.firms.mill && { jobs: S.firms.mill.jobs, out: S.firms.mill.mem.out, price: S.firms.mill.mem.trade?.price, cash: S.firms.mill.hist.at(-1)?.cash / 100, profit: S.firms.mill.hist.slice(-12).map(h => Math.round(h.profit / 100)) }); log('   farm', S.firms.farm && { jobs: S.firms.farm.jobs, profit: S.firms.farm.hist.slice(-12).map(h => Math.round(h.profit / 100)) }); }
+};

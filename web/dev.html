@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our town</title><link rel="stylesheet" href="/web/fonts.css"><link rel="stylesheet" href="/web/theme.css"><main id="place"></main>
+<script type="module">
+import { localStore } from '/web/store-local.js'; const q = new URLSearchParams(location.search), me = q.get('me') || 'A', id = q.get('place'); const { store, live } = localStore(me);
+const ctx = window.ctx = { me, other: me === 'A' ? 'B' : 'A', names: store.get('names') || { A: 'Player A', B: 'Player B' }, store, live, now: () => Date.now() + (+q.get('ahead') || 0) * 1000, sound: null, event: (type, data) => { (window.events ||= []).push({ type, data }); }, close: () => { window.closed = true; } };
+const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `/web/places/${id}.css`; document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; });
+const m = await import(`/web/places/${id}.js`); window.place = m.default; window.shut = m.default.open(document.getElementById('place'), ctx); window.ready = true;
+</script></html>

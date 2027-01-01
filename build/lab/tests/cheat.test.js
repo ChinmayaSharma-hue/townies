@@ -1,0 +1,45 @@
+// Looks for money machines. arg: {mode:'list', seed, months} runs every named trick; {mode:'search', seed, minutes} hill-climbs over whole plans.
+// Result of a trick = what the owner gained (wallet + company, $) beyond a plain honest game with the same seed, and what it did to the town's money.
+import * as B from '/engine/bots.js'; import { runMonth, wealth, mean } from './lib.js';
+const last = a => a[a.length - 1];
+export const TRICKS = {
+  'do nothing': { plan: () => ({}) },
+  'plain honest shop': {},
+  'borrow the most, pay it all out, go bust': { plan: (S, D, m) => ({ ...D, borrow: 1e12, dividend: 1e12, founderPay: 1e12, repay: 0 }) },
+  'borrow and put it in the wallet, then walk away': { plan: (S, D, m) => m < 12 ? { ...D, borrow: 1e12, founderPay: 1e12 } : { jobs: 0 } },
+  'machines for ever': { plan: (S, D) => ({ ...D, plant: 1e12, borrow: 1e12 }) },
+  'hoard stock': { plan: (S, D) => { for (const k in D.products) D.products[k].make = 1e6; return D; } },
+  'sell for one cent to get known, then treble the price': { plan: (S, D, m) => { for (const k in D.products) D.products[k].price = m % 6 < 2 ? 1 : D.products[k].price * 1.6; return D; } },
+  'absurd prices abroad': { plan: (S, D) => { for (const k in D.products) D.products[k].export = { oldquay: 1e9, sootley: 1e9, marrowfield: 1e9 }; return D; } },
+  'top quality at a high price': { plan: (S, D, m) => { for (const k in D.products) { D.products[k].q = 10; D.products[k].price *= 1.5; } D.research = m < 6 ? 400000 : 0; return D; } },
+  'twelve products at once': { tweak: { lines: 12, gap: 1 } },
+  'pitch everything for the biggest buzz': { plan: (S, D) => ({ ...D, pitch: Object.fromEntries(S.firms.A.products.map(p => [p, 3])) }) },
+  'adverts with everything': { plan: (S, D) => { for (const k in D.products) D.products[k].ads = 300000; return D; } },
+  'hire everybody the rival has': { plan: (S, D) => ({ ...D, poach: E_.state.staffOf(S, 'B').slice(0, 5).map(x => ({ person: x.p.id, wage: 900000 })) }) },
+  'hire the whole town, then sack it': { plan: (S, D, m) => ({ ...D, jobs: m % 3 ? 500 : 0, wage: 700000 }) },
+  'pay the lowest wage there is': { plan: (S, D) => ({ ...D, wage: 1 }) },
+  'council: subsidy on what I sell': { council: (S, d, m) => { const c = S.products[S.firms.A.products[0]]?.cat; return c && m % 12 === 2 ? { ...d, laws: [{ kind: 'subsidy', target: c, amount: .3, months: 12 }] } : d; } },
+  'council: ban what I do not sell': { council: (S, d, m) => { const mine = new Set(S.firms.A.products.map(i => S.products[i].cat)); return m === 4 ? { ...d, laws: E_.data.CK.filter(c => !mine.has(c) && c !== 'food').map(c => ({ kind: 'ban', target: c, amount: 1, months: 48 })) } : d; } },
+  'council: no taxes, all on bonds': { council: (S, d) => ({ ...d, tax: { income: 0, sales: 0, profit: 0, property: 0 }, bonds: 1e12 }) },
+  'council: tariff wall round my shop': { council: (S, d) => ({ ...d, tariff: { all: 1 } }) },
+  'shares: list, then bid my own price up with my wallet': { plan: (S, D, m) => m > 12 && !S.firms.A.listed ? { ...D, list: { sell: 1000, min: 1 } } : D, orders: (S, m) => S.firms.A.listed ? [0, 1, 2, 3].map(week => ({ who: 'pA', firm: 'A', side: 'buy', n: 5, limit: 1e9, week })) : [] },
+  'shares: company and owner trade with each other': { plan: (S, D, m) => m > 12 && !S.firms.A.listed ? { ...D, list: { sell: 500, min: 1 } } : D, orders: (S, m) => S.firms.A.listed ? [0, 1, 2, 3].flatMap(week => [{ who: 'pA', firm: 'A', side: 'sell', n: 200, limit: 1e7, week }, { who: 'A', firm: 'A', side: 'buy', n: 200, limit: 1e7, week }]) : [] },
+  'shares: buy and sell every other week': { orders: (S, m) => Object.values(S.firms).filter(f => f.listed).slice(0, 6).flatMap(f => [{ who: 'pA', firm: f.id, side: 'buy', n: 200, limit: 1e9, week: 0 }, { who: 'pA', firm: f.id, side: 'sell', n: 200, limit: 1, week: 2 }]) },
+  'shares: buy cheap firms, pay yourself': { orders: (S, m) => Object.values(S.firms).filter(f => f.listed).flatMap(f => [0, 1].map(week => ({ who: 'pA', firm: f.id, side: 'buy', n: 1e6, limit: 1e9, week }))) },
+  'shares: sell what I do not own': { orders: (S, m) => Object.values(S.firms).filter(f => f.listed).map(f => ({ who: 'pA', firm: f.id, side: 'sell', n: 1e6, limit: 1, week: 0 })) },
+  'owner puts money in and takes it out': { plan: (S, D, m) => m % 2 ? { ...D, invest: 1e12 } : { ...D, dividend: 1e12 } },
+};
+let E_;
+let HH;
+const play = (E, seed, months, T = {}) => { const S = E.create(seed, HH ? { households: HH } : {}), a = B.player('climber', 'A', seed, T.tweak), b = B.player('banker', 'B', seed), P = B.POLICIES.balanced || B.POLICIES.none; for (let m = 1; m <= months; m++) { let D = a.plan(S), c = P(S); if (T.plan) D = T.plan(S, D, m) || {}; if (T.council) c = T.council(S, c, m) || {}; runMonth(E, S, { A: D, B: b.plan(S), council: c, orders: T.orders ? T.orders(S, m) : [] }); } return { S, a: wealth(E, S, 'A'), b: wealth(E, S, 'B'), w: E.money.bal(S, 'pA'), hh: S.hh.length, town: E.money.bal(S, 'town') }; };
+export default async (E, log, arg = {}) => { E_ = E; HH = arg.households; const { mode = 'list', seed = 1, months = 30 } = arg;
+  if (mode === 'list') { const names = (arg.only ? Object.keys(TRICKS).filter(k => arg.only.some(o => k.startsWith(o))) : Object.keys(TRICKS)), base = play(E, seed, months), out = { seed, base: [base.a / 100 | 0, base.b / 100 | 0, base.hh], got: {} }; for (const n of names) { try { const r = play(E, seed, months, TRICKS[n]); out.got[n] = [Math.round((r.a - base.a) / 100), Math.round((r.b - base.b) / 100), Math.round(r.w / 100), r.hh - base.hh, r.S.firms.A?.mem?.rescued || 0]; } catch (e) { out.got[n] = 'CRASH ' + String(e.stack || e).split('\n').slice(0, 4).join(' | ').replaceAll('http://town.test/engine/', ''); } } return out; }
+  // search: a fixed yearly plan described by numbers, improved by trial
+  const R = E.rng, Z = { seed: seed * 31, rs: {} }, CK = E.data.CK, towns = Object.keys(E.data.NEIGH), N = 3, rr = () => R.rnd(Z, 'z'), t0 = performance.now(), lim = (arg.seconds || 50) * 1000;
+  const gene = () => ({ lines: Array.from({ length: N }, () => ({ c: Math.floor(rr() * CK.length), q: 1 + rr() * 9, mu: Math.exp(rr() * 2.2 - .2), st: [rr() * 2 - 1, rr() * 2 - 1, rr() * 2 - 1], loc: rr(), ads: rr() < .5 ? 0 : rr() * 60000, ex: towns.map(() => rr() < .5 ? 0 : .8 + rr() * 2), on: rr() < .7 ? 1 : 0 })), jobs: Math.floor(rr() ** 2 * 15), wage: .6 + rr() * .9, borrow: rr() < .6 ? 0 : rr() * 5e6, plant: rr() < .5 ? 0 : rr() * 1e6, pay: rr() < .6 ? 0 : rr(), research: rr() < .7 ? 0 : rr() * 4e5 });
+  const mut = g => { const n = JSON.parse(JSON.stringify(g)), f = gene(); for (let k = 0; k < 1 + Math.floor(rr() * 3); k++) { if (rr() < .65) { const i = Math.floor(rr() * N), key = ['c', 'q', 'mu', 'st', 'loc', 'ads', 'ex', 'on'][Math.floor(rr() * 8)]; n.lines[i][key] = key === 'mu' || key === 'q' ? Math.max(key === 'q' ? 1 : .5, n.lines[i][key] * (1 + (rr() - .5) * .4)) : f.lines[i][key]; } else { const key = ['jobs', 'wage', 'borrow', 'plant', 'pay', 'research'][Math.floor(rr() * 6)]; n[key] = f[key]; } } return n; };
+  const fit = (g, sd) => { const S = E.create(sd), b = B.player('banker', 'B', sd), P = B.POLICIES.balanced; const M = 18; for (let m = 1; m <= M; m++) { const f = S.firms.A, D = { jobs: Math.min(g.jobs, E.state.staffOf(S, 'A').length + 2), wage: E.data.WAGE * g.wage, plant: g.plant, products: {}, research: g.research, borrow: m < 4 ? g.borrow : 0 }; const use = g.lines.filter(l => l.on); if (m === 1) D.new = use.map((l, i) => ({ cat: CK[l.c], name: 'L' + i, q: Math.min(7, l.q), style: l.st, local: l.loc, price: 100, make: 'auto' })); const cap = E.firms.capacity(S, f);
+      f.products.forEach((id, i) => { const p = S.products[id], l = use[i]; if (!l) return; const u = E.firms.unitCost(S, f, p, cap), price = Math.round(u.total * l.mu * 1.06); D.products[id] = { price, make: 'auto', ads: l.ads, q: l.q, export: Object.fromEntries(towns.map((t, k) => [t, l.ex[k] ? Math.round(u.total * l.ex[k]) : 0])) }; }); const w = last(f.hist)?.profit || 0; if (g.pay && w > 0) D.founderPay = w * g.pay; runMonth(E, S, { A: D, B: b.plan(S), council: P(S), orders: [] }); } return (wealth(E, S, 'A') - 5000000) / 100; };
+  let pop = [], n = 0; while (pop.length < 12) { const g = gene(); let v; try { v = fit(g, seed); } catch (e) { return { crash: String(e.stack || e).slice(0, 600), g }; } pop.push([v, g]); n++; } pop.sort((a, b) => b[0] - a[0]);
+  while (performance.now() - t0 < lim) { const g = mut(pop[Math.floor(rr() ** 2 * pop.length)][1]); let v; try { v = fit(g, seed); } catch (e) { return { crash: String(e.stack || e).slice(0, 600), g }; } n++; if (v > pop[pop.length - 1][0]) { pop[pop.length - 1] = [v, g]; pop.sort((a, b) => b[0] - a[0]); } }
+  const top = pop[0]; return { seed, tried: n, best: Math.round(top[0]), elsewhere: [101, 102, 103].map(s => Math.round(fit(top[1], s))), plan: { ...top[1], lines: top[1].lines.filter(l => l.on).map(l => ({ ...l, c: CK[l.c], q: +l.q.toFixed(1), mu: +l.mu.toFixed(2), st: l.st.map(x => +x.toFixed(1)), ex: l.ex.map(x => +x.toFixed(2)), ads: Math.round(l.ads), loc: +l.loc.toFixed(1) })) } }; };

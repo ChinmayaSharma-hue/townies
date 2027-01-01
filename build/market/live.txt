@@ -1,0 +1,2 @@
+PASS snippet 13.2s
+    {"60":{"closed":0.5,"shops":3.5,"households":58.75},"500":{"closed":26,"shops":25,"households":403}}

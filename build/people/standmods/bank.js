@@ -1,0 +1,4 @@
+// LOCAL STAND-IN: interest and repayments.
+import { toBank, repay, clearLoans, lend, bal } from './money.js'; import { spendBank } from './books.js'; import { repossess } from './homes.js'; import { hhOf } from './state.js';
+export const init = () => {}; export const overdraft = (S, f, c) => { lend(S, f.id, c, { kind: 'overdraft', spread: .06, months: 12 }); return c; };
+export const month = S => { for (const h of S.hh) h.mort = 0; for (const L of S.bank.loans) { const i = L.bal * (S.bank.rate + L.spread) / 12, f = S.firms[L.who]; const got = f ? spendBank(S, f, i, 'interest') : toBank(S, L.who, i, 'interest'); const p = L.bal / Math.max(1, L.left); const r = repay(S, L, p); L.left = Math.max(1, L.left - 1); if (got + r < (i + p) * .9) L.late++; else L.late = 0; const h = !f && hhOf(S, L.who); if (h) { h.mort += got + r; if (L.late > 5) { repossess(S, h); L.late = 0; } } } clearLoans(S); };

@@ -1,0 +1,1 @@
+export default async (E, log) => { const P = await import('/web/story/people.js'), G = await import('/web/story/gazette.js'); const S = E.create(7); let mem, p; for (let i = 0; i < 6; i++) { E.month(S, {}); ({ page: p, mem } = G.frontPage(S, mem, { names: { A: 'A', B: 'B', town: 'Test' } })); } G.frontPage({}, null); log(P.MAIN.length, P.REGULARS.length, JSON.stringify(p)); };

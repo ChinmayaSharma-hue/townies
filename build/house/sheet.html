@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=/web/fonts.css><body style="margin:0;background:#e9dcc0;font:12px 'Zen Maru Gothic'"><script type=module>
+import {THINGS,colour,WALLS,FLOORS} from '/web/rooms/things.js';const q=new URLSearchParams(location.search);const a=Object.values(THINGS);document.title=a.length;console.log('things',a.length);
+const pg=+q.get('p')||0;document.body.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px">'+a.slice(pg*36,pg*36+36).map(t=>{const s=Math.min(1,128/t.h,142/t.w);return `<div style="width:150px;height:158px;background:#cfe0dd;text-align:center;overflow:hidden"><svg width=144 height=136 viewBox="-${(144/s-t.w)/2} -${(136/s-t.h)/2} ${144/s} ${136/s}">${t.draw(colour(t.col))}</svg><div>${t.name}</div></div>`}).join('')+'</div>';
+</script>

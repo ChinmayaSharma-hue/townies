@@ -1,0 +1,2 @@
+.p-map{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--deep);color:var(--paper);font-size:20px}
+.p-map p{margin:0}
