@@ -11,19 +11,29 @@ export const firmName = (S, id, names) => { const f = S.firms[id]; return !f ? '
 // What has opened so far. One new system at a time (PLAN.md): an evening is three months. A town big enough for the exchange has everything.
 export function stage(E, S) {
   const all = E.exchange.isOpen(S), t = S.t, on = n => all || t >= n;
-  return { ads: on(1), more: on(3), people: on(3), bank: on(3), research: on(6), owners: on(6), away: on(9), floor: all };
+  return { ads: on(1), more: on(3), people: on(3), bank: on(3), research: on(6), owners: on(6), away: on(9), shops: on(12), floor: all };
 }
-export const OPENED = { 1: 'Adverts are open: tell people your product exists.', 3: 'Now open: staff, bank loans, machines, and more than one product.', 6: 'Now open: research, paying yourself and dividends.', 9: 'Now open: selling to the other towns by rail.' };
+export const OPENED = { 1: 'Adverts are open: tell people your product exists.', 3: 'Now open: staff, bank loans, machines, and more than one product.', 6: 'Now open: research, paying yourself and dividends.', 9: 'Now open: selling to the other towns by rail.', 12: 'Now open: branches. Your company can have a shop in another part of town.' };
 
 // The product as it will be next month, with the plan's changes in it.
 export const draftOf = (p, x = {}) => ({ ...p, price: x.price ?? p.price, make: typeof x.make === 'number' ? x.make : p.make, ads: x.ads ?? p.ads, q: x.q ?? p.goal ?? p.q });
 export const newDraft = (S, me, o, i) => ({ id: 'new' + i, firm: me, cat: o.cat, kind: o.kind, name: o.name, q: o.q, style: o.style, local: o.local, price: o.price, make: o.make, ads: o.ads || 0, export: {}, stock: 0, val: 0, known: .3, rep: .5, buzz: 0, born: S.t + 1, hist: [], fresh: true });
+// The branches the plan opens: [{ q: the engine's quote, at: the part of town }].
+export const opens = (E, S, f, plan) => (plan.branch || []).map(id => ({ q: E.firms.branchQuote(S, f, id), at: S.map.districts.find(x => x.id === id) })).filter(o => o.q.ok);
+export const homesIn = (S, id) => S.homes.filter(k => k.d === id && k.hh).length;
+// What one more branch would add in a month: sales, and what is left of them after materials, sales tax and its rent. A sample of homes, the same ones with and without it.
+export function branchGain(E, S, me, plan, id) {
+  const a = planned(E, S, me, plan), b = planned(E, S, me, { ...plan, branch: [...(plan.branch || []), id] }), step = Math.max(1, Math.floor(S.hh.length / 200)), q = E.firms.branchQuote(S, S.firms[me], id); let money = 0, left = -q.rent;
+  for (const p of a.products) { const c = costs(E, S, me, plan, p.id), n = E.shop.expect(b.Z, p, {}, step).units - E.shop.expect(a.Z, p, {}, step).units; money += n * p.price; left += n * (p.price - c.tax - c.mat); }
+  return { money, left };
+}
 // A copy of the town with the plan applied as far as it can be known beforehand: products, machines, people let go and people wanted.
 export function planned(E, S, me, plan) {
   const f = S.firms[me], drop = new Set(plan.drop || []), prods = { ...S.products }, ids = [];
   for (const id of f.products) if (!drop.has(id)) { prods[id] = draftOf(S.products[id], plan.products?.[id]); ids.push(id); }
   (plan.new || []).forEach((o, i) => { prods['new' + i] = newDraft(S, me, o, i); ids.push('new' + i); });
-  const g = { ...f, products: ids, plant: f.plant + (plan.plant || 0), wage: plan.wage ?? f.wage, jobs: plan.jobs ?? f.jobs }, gone = new Set(plan.fire || []);
+  const opening = opens(E, S, f, plan), shut = new Set(plan.closeBranch || []), branches = [...(f.branches || []).filter(b => !shut.has(b.d)), ...opening.map(({ at }) => ({ d: at.id, x: at.x, y: at.y, since: S.t }))];
+  const g = { ...f, products: ids, branches, plant: f.plant + (plan.plant || 0) + opening.reduce((a, o) => a + Math.round(o.q.cost * .5), 0), wage: plan.wage ?? f.wage, jobs: plan.jobs ?? f.jobs }, gone = new Set(plan.fire || []);
   const now = E.state.staffOf(S, me).length, want = Math.max(0, g.jobs - (now - gone.size));
   let hh = gone.size ? S.hh.map(h => h.people.some(p => gone.has(p.id)) ? { ...h, people: h.people.map(p => gone.has(p.id) ? { ...p, job: null } : p) } : h) : S.hh;
   if (want) hh = hh.concat({ id: 'h0', people: Array.from({ length: want }, (_, i) => ({ id: 'r0' + i, age: 30, stage: 'adult', job: me, skill: 1, wage: g.wage, since: S.t })) });
@@ -48,6 +58,7 @@ export function upfront(E, S, me, plan) {
   const row = (name, v, note) => { if (v > 0) rows.push({ name, v: Math.round(v), note }); };
   (plan.new || []).forEach(o => row(`Designing ${o.name || o.kind}`, E.firms.designFee(S, o.cat, o.q), 'Paid once, when a product is launched. Finer things cost more to design.'));
   for (const p of products) row(`Materials for ${p.name}`, Math.floor(p.make * part) * E.firms.unitCost(Z, f, p, cap).mat, `${Math.floor(p.make * part)} at ${(E.firms.unitCost(Z, f, p, cap).mat / 100).toFixed(2)} dollars each.`);
+  opens(E, S, S.firms[me], plan).forEach(o => row(`Opening in ${o.at.name}`, o.q.cost, 'Paid once. Half becomes fittings, which count as machines.'));
   row('Adverts', products.reduce((a, p) => a + (p.ads || 0), 0), 'Spent at the start of the month.'); row('Machines', plan.plant || 0); row('Research', plan.research || 0); row('Survey', plan.survey?.cents || 0);
   row('Wages', E.state.staffOf(Z, me).reduce((a, s) => a + s.p.wage, 0), 'Everyone you employ, and the people you hope to hire at the pay you offer.');
   return { rows, total: rows.reduce((a, r) => a + r.v, 0), cash: (S.acc[me] || 0) + (plan.borrow || 0) + (plan.invest || 0), need, hours: cap.hours, part };

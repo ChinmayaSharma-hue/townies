@@ -21,6 +21,7 @@ export function scene(S, L, { me, open } = {}) {
   for (const k of S.homes) add(k.id, { kind: 'home', rooms: Math.min(4, Math.max(1, k.rooms)), q: k.q, empty: !k.hh, hh: k.hh });
   for (const s of S.housing?.sites || []) { const id = 's:' + [s.d, s.x, s.y, s.rooms, s.q].join('|'); add(id, { kind: 'site', done: Math.min(1, s.paid / Math.max(1, s.cost)), roomsLater: s.rooms }); }
   for (const id in S.firms) { const f = S.firms[id], n = staff[id] || 0; add(id, { kind: firmKind(f), cat: f.cats[0], level: Math.min(4, 1 + Math.floor(Math.log2(1 + n / 3))), staff: n }); }
+  for (const id in S.firms) for (const b of S.firms[id].branches || []) add(id + '/' + b.d, { kind: 'shop', own: id, part: b.d, cat: S.firms[id].cats[0], staff: 0, level: 1 });
   const C = S.council; for (const p of C.projects) add(p.id, { kind: 'site', project: p.kind, done: 1 - p.left / Math.max(1, p.cost) });
   for (const p of S.map.places || []) add(p.id, { kind: p.kind });
   for (const id of ['hall', 'exchange', 'p:cafe', 'p:post', 'p:work', 'p:theatre', 'p:library', 'p:house']) if (L.at[id]) add(id, { kind: id, size: S.hh.length });

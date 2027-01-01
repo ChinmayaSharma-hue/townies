@@ -78,12 +78,17 @@ export function layout(S, prev) {
   if (!has('exchange') && (S.ex?.on || people.length >= 300 || firms.some(f => f.listed))) civic('exchange', 'exchange', { x: 50, y: 48 });
   // 3. Firms. A closed shop keeps its building, and the next shop moves in.
   if (!behind) for (const id in L.at) if (/^(f\d+|[A-Z]{1,2}|mill|farm|power|build|land|grocer|store|tea|paper)$/.test(id) && !(S.firms || {})[id]) { L.old.push(L.at[id]); delete L.at[id]; }
+  // Branches: 'A/3' is company A's shop in part 3 of town. One that closes leaves an empty shop.
+  const branches = firms.flatMap(f => (f.branches || []).map(b => ({ ...b, id: f.id + '/' + b.d }))); if (!behind) for (const id in L.at) if (id.includes('/') && !branches.some(b => b.id === id)) { L.old.push(L.at[id]); delete L.at[id]; }
   const order = f => ({ player: 0, rival: 1, land: 2, shop: 3 })[f.kind] ?? 4;
   for (const f of firms.sort((a, b) => order(a) - order(b))) { if (has(f.id) || f.kind === 'rail') continue; const [X, Y] = xy(f);
     if (f.id === 'tea') { rail('tea', 1, MID + 118); continue; }
     if (f.kind === 'anchor' || f.kind === 'power' || f.kind === 'build') { const n = WORKS[f.id] || 5; let p = onStreet(L, T, n, X, Y, s => s.kind === 'works' ? 0 : false); if (!p || WORKS[f.id]) { const s = street('works', X, Y, n, { name: '' }, { tight: 1, in: 0, alone: !!WORKS[f.id] }); if (s) p = { r: s.r, i: s.a }; } if (p) put(f.id, p.r, p.i, n); continue; }
     const n = f.kind === 'player' || f.kind === 'rival' ? 2 : 1; if (n === 1) { let b = -1, low = Infinity; L.old.forEach((o, i) => { const c = Math.abs(LOTS[o[0]][o[1]] - X) + Math.abs(rowY(o[0], LOTS[o[0]][o[1]]) - Y); if (o[2] === 1 && c < low) { low = c; b = i; } }); if (b >= 0) { const o = L.old.splice(b, 1)[0]; put(f.id, o[0], o[1], 1); continue; } }
     let p = onStreet(L, T, n, X, n > 1 ? rowY(8, X) : Y, (s, i) => s.kind === 'shop' ? 0 : n === 1 && corner(s, i) ? 170 : false); if (!p) { const s = street('shop', MID, rowY(9, MID), 12, { name: 'Market Street' }, { in: .4 }); if (s) p = { r: s.r, i: s.a }; } if (p) put(f.id, p.r, p.i, n); }
+  for (const b of branches.sort((a, c) => a.since - c.since || (a.id < c.id ? -1 : 1))) if (!has(b.id)) { const [X, Y] = xy(b), near = s => s.d === b.d ? 0 : 1200;
+    const i = L.old.findIndex(o => o[2] === 1 && L.streets.some(s => s.d === b.d && s.r === o[0] && o[1] >= s.a && o[1] <= s.b)); if (i >= 0) { const o = L.old.splice(i, 1)[0]; put(b.id, o[0], o[1], 1); continue; }
+    const p = onStreet(L, T, 1, X, Y, (s, k) => corner(s, k) ? near(s) : s.kind === 'shop' ? 60 + near(s) : false) || onStreet(L, T, 1, X, Y, s => s.kind === 'home' ? near(s) : false) || onStreet(L, T, 1, X, Y, () => 0); if (p) put(b.id, p.r, p.i, 1); }
   // 4. Homes being built keep their lot when they are finished.
   const keys = {}; for (const s of S.housing?.sites || []) keys['s:' + siteKey(s)] = s; const fits = id => (s, i) => s.kind !== 'home' || corner(s, i) ? false : s.d === id ? 0 : 1200;
   const home = (id, o) => { const [X, Y] = xy(o); let p = onStreet(L, T, 1, X, Y, fits(o.d)); if (!p) { const s = street('home', X, Y, 20, { name: laneName(L) }); if (s) p = { r: s.r, i: s.b - s.a > 9 ? s.a + 1 : s.a }; }

@@ -5,7 +5,8 @@ const PLACE = { council: 'Town hall', floor: 'The exchange', cafe: 'Board games 
 const CIVIC = { school: 'First school', school2: 'Second school', clinic: 'Clinic', hospital: 'Cottage hospital', university: 'University', theatre: 'Theatre', library: 'Library', market: 'Market hall', park: 'Park', siding: 'Goods siding', bus: 'Bus garage', branch: 'Bank branch', exchange: 'The exchange', street: 'A new street', works: 'Works yard', highstreet: 'High street' };
 const householdAt = (S, id) => S.hh.find(h => h.home === id);
 export function nameOf(S, b) {
-  const f = S.firms[b.id];
+  const f = S.firms[b.own || b.id];
+  if (b.own) return `${f.name}, ${S.map.districts.find(x => x.id === b.part)?.name || 'branch'}`;
   if (b.place === 'desk') return f.name;
   if (b.place) return PLACE[b.place];
   if (f) return f.name;
@@ -22,7 +23,7 @@ export const jobOf = (S, p) => p.job === 'town' ? 'works for the town' : p.job =
 const where = b => b.street ? (b.no ? b.no + ' ' : '') + b.street : '';
 // card(S, b, cats) -> { title, sub, lines: [text], people: [text], goods: [[name, price, sold]], act: [[label, buildingId]] }
 export function card(S, b, cats) {
-  const f = S.firms[b.id], o = { title: nameOf(S, b), sub: where(b), lines: [], people: [], goods: [], act: [] };
+  const f = S.firms[b.own || b.id], o = { title: nameOf(S, b), sub: where(b), lines: [], people: [], goods: [], act: [] };
   if (b.kind === 'home') {
     const k = S.homes.find(k => k.id === b.id), h = householdAt(S, b.id); if (!k) return o;
     o.sub = [where(b), many(k.rooms, 'room')].filter(Boolean).join(', ');
@@ -33,9 +34,9 @@ export function card(S, b, cats) {
   if (b.kind === 'site') { const n = Math.round(b.done * 100); o.lines.push(b.project ? `About ${n}% paid for and built.` : `${many(b.roomsLater, 'room')}. About ${n}% done.`); return o; }
   if (b.shut) { o.lines.push('Somebody else could have the shelves.'); return o; }
   if (f) {
-    o.lines.push(b.staff ? many(b.staff, 'person works', 'people work') + ' here.' : 'Nobody on the payroll yet.');
+    if (b.own) { o.lines.push(`A branch of ${f.name}.`); o.act.push(['Show the main shop', b.own]); } else o.lines.push(b.staff ? many(b.staff, 'person works', 'people work') + ' here.' : 'Nobody on the payroll yet.');
     if (f.kind === 'rail') o.lines.push('A train every five minutes, if you wait.'); if (f.good) o.lines.push(`Sells ${f.good} out of town.`);
-    for (const id of f.products) { const p = S.products[id]; if (!p) continue; const c = cats[p.cat]?.name; o.goods.push([!c || p.name === c ? p.name : `${p.name} (${c.toLowerCase()})`, '$' + (p.price / 100).toFixed(2), S.t ? num(p.sold) + ' sold last month' : '']); }
+    for (const id of f.products) { const p = S.products[id]; if (!p) continue; const c = cats[p.cat]?.name; o.goods.push([!c || p.name === c ? p.name : `${p.name} (${c.toLowerCase()})`, '$' + (p.price / 100).toFixed(2), S.t ? num(p.sold) + ' sold last month' + (f.branches?.length ? ', all shops' : '') : '']); }
     return o;
   }
   if (b.id === 'exchange') o.lines.push('It opens when the town has 300 households.'); return o;
@@ -48,6 +49,7 @@ export function personCard(S, p) {
 export function index(S, M, cats) {
   const out = []; for (const id in M.byId) { const b = M.byId[id]; if (b.place && !b.lesser) out.push({ text: nameOf(S, b), note: b.place === 'desk' ? 'your company' : '', id, top: 1 }); }
   for (const id in S.firms) if (M.byId[id] && !M.byId[id].place) out.push({ text: S.firms[id].name, note: S.firms[id].cats.map(c => cats[c]?.name.toLowerCase()).filter(Boolean).slice(0, 2).join(', ') || where(M.byId[id]), id });
+  for (const id in M.byId) { const b = M.byId[id]; if (b.own) out.push({ text: nameOf(S, b), note: 'branch', id }); }
   for (const p of S.map.places || []) if (M.byId[p.id] && !M.byId[p.id].place) out.push({ text: p.name, note: 'built by the council', id: p.id });
   for (const h of S.hh) if (M.byId[h.home]) for (const q of h.people) out.push({ text: q.name + ' ' + h.name, note: where(M.byId[h.home]), id: h.home });
   return out;
