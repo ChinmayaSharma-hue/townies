@@ -6,9 +6,9 @@ A name means somebody is working on it. "free" means anybody can take it.
 | Area | State | Who has it | Next | Notes |
 |---|---|---|---|---|
 | Economy (engine/) | New version in, tested. Quiet towns near target; branches, exports, return-based trophy and an earlier exchange added. Years 4 and 5 of a fast-growing town are weak | free | a branch button on the desk, then big employers' losses in a boom | build/economy (replaces market, policy, lab) |
-| 3D town (main view) | Works for two players, 60 to 1,000 homes | free | play each month out as a short scene | build/town3d |
-| Flat map (second view) | Works for both players, 60 to 1,000 homes. web/town3d depends on its files | free | look at finished schools and theatres on it | build/map |
-| Desk and exchange | Playable, checked as both players | free | follow research, buybacks, a second share sale and train sales through a month; company names need an engine decision first | build/screens |
+| 3D town (main view) | Works for two players, 60 to 1,000 homes | chiraglokesh23-stack, branches | play each month out as a short scene | build/town3d |
+| Flat map (second view) | Works for both players, 60 to 1,000 homes. web/town3d depends on its files | chiraglokesh23-stack, branches | look at finished schools and theatres on it | build/map |
+| Desk and exchange | Playable, checked as both players | chiraglokesh23-stack, branches | follow research, buybacks, a second share sale and train sales through a month; company names need an engine decision first | build/screens |
 | Story and Gazette | Gazette, first evening and four-year story playable; residents' lines written, not used yet | free | use web/story/lines.js on the desk, exchange and map; look at years two to four on screen | build/story |
 | Cafe | Sudoku and Low Water playable on two screens, one screen or alone. Balance measured on computer players; no two people have played yet | free | two people play Low Water once, then even out the secret plans and add sound | build/cafe |
 | Houses, post, library, work | Built, checked as both players in Chrome | free | record and listen with a real microphone, in Chrome and Safari | build/homes-and-letters |
