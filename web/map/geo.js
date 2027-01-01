@@ -4,7 +4,7 @@
 export const W = 3000, ROWS = 18, PITCH = 62, LOT = 32, RAIL = 9, GAPR = 92, Y0 = 96, MID = 1500, H = Y0 + ROWS * PITCH + GAPR + 20;
 export const RB = ROWS;                                   // an extra row: the strip beside the railway (station, tea rooms, goods shed)
 export const hash = (a, b = 0, c = 0) => { let x = Math.imul((a | 0) + 0x9e37, 0x2c1b3c6d) ^ Math.imul((b | 0) + 0x79b9, 0x297a2d39) ^ Math.imul((c | 0) + 0x1f35, 0x165667b1); x = Math.imul(x ^ x >>> 15, 0x2c1b3c6d); x = Math.imul(x ^ x >>> 12, 0x297a2d39); return ((x ^ x >>> 15) >>> 0) / 4294967296; };
-export const hashS = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return x | 0; };
+export const hashS = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return x >>> 0; };
 const warp = (x, v) => 20 * Math.sin(x / 560 + v * .07 + .6) + 9 * Math.sin(x / 230 - v * .13);
 export const rowY = (r, x) => Y0 + r * PITCH + (r >= RAIL ? GAPR : 0) + warp(x, r);          // middle of the street
 export const railY = x => Y0 + (RAIL - 1) * PITCH + GAPR - 18 + warp(x, RAIL - .5);

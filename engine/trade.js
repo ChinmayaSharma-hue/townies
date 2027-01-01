@@ -22,7 +22,7 @@ import * as world from './world.js';
 import * as council from './council.js';
 
 export const K = {
-  dear: 1,              // the town's own brake. Outside buyers pay this % less for our bulk goods for each 1% our wages run ahead of the
+  dear: .6,             // the town's own brake. Outside buyers pay this % less for our bulk goods for each 1% our wages run ahead of the
                         // neighbours' prices, and more when we are cheap. Booms price themselves out, slumps win orders back
   bulk: 1,              // THE number to tune for the town's payments: scales what the world pays for cloth and crops
   sigma: 5,             // Armington, for materials: quantity from a town falls 5% for each 1% it is dearer than the others, in the long run.

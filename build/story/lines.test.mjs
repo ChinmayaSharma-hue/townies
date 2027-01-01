@@ -1,0 +1,11 @@
+// node build/story/lines.test.mjs       reactions, press releases, court, analyst and pitch lines on odd and ordinary input.   Add "print" to read samples.
+import * as E from '../../engine/index.js'; import * as bots from '../../engine/bots.js'; import * as L from '../../web/story/lines.js';
+let bad = 0; const look = (w, x) => { const s = JSON.stringify(x); if (x === undefined || /undefined|NaN|Infinity|\{\w+[|}]/.test(s)) { bad++; console.log('BAD', w, s); } if (process.argv[2] === 'print') console.log(w, JSON.stringify(x, null, 1)); return x; };
+const names = { A: 'Player A', B: 'Player B' };
+for (const type of ['sudoku.won', 'sudoku.finished', 'island.won', 'play.performed', 'house.gift', 'house.brought', 'house.decorated', 'post.sent', 'post.opened', 'council.passed', 'book.finished', 'law.broken', 'first.done']) for (const by of 'AB') if (!look(type, L.react({ id: type + by, type, by }, names))) bad++;
+if (L.react({ type: 'nothing' }) !== null || L.react(null) !== null) { bad++; console.log('BAD unknown event'); }
+const S = E.create(3), a = bots.player('premium', 'A', 3), b = bots.player('cheap', 'B', 3); for (let t = 1; t <= 14; t++) { E.month(S, { A: a.plan(S), B: b.plan(S) }); const p = look('press ' + t, L.press(S)); if (JSON.stringify(p) !== JSON.stringify(L.press(S))) bad++; } look('press empty', L.press({}));
+for (const kind of ['insider', 'pump', 'wash', 'corner', 'matched']) look(kind, L.court({ id: 'g1', kind, by: 'B' }, names, 'Company A')); look('house', L.houseCase({ rule: 'The last one is offered first', by: 'A', against: 'B' }, names));
+for (const acc of [{}, { sales: 0, profit: 0, cash: 0, debt: 0, out: 0, grow: 0 }, E.exchange.accounts(S, S.firms.A, true), E.exchange.accounts(S, S.firms.B, true), { sales: 1e7, profit: -2e6, cash: 1e6, debt: 5e6, out: 9e5, grow: -.3, staff: 1, unsold: 4.2, stock: 1 }]) { const q = look('analyst', L.questions(acc, 'k', 4)); if (q.length !== 4) { bad++; console.log('BAD count', q.length); } }
+for (const p of [{}, { name: 'Line 1', cat: 'play', q: 8, price: 3000, local: .8, style: [.7, 0, .9], others: [2000, 2600] }, ...Object.values(S.products).filter(p => p.firm === 'A')]) { const q = look('pitch', L.objections(p, 'k', 4)); if (q.length !== 4) { bad++; console.log('BAD count', q.length); } }
+console.log(bad ? bad + ' bad' : 'PASS');

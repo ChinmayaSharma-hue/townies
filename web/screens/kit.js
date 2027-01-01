@@ -37,7 +37,7 @@ export function numberField({ label, value, min = 0, max = 1e12, step, unit = ''
   const i = h('input.k-num', { id, type: 'text', inputMode: 'decimal', autocomplete: 'off', value: show(v), 'aria-describedby': id + 'n', size: 7 });
   const take = (x, quiet) => { const r = Math.round(x * k * (cash ? 1 : 10 ** d)) / (cash ? 1 : 10 ** d), c = clamp(r, min, max); note.textContent = r > max ? over || `The most is ${cash ? usd(max) : num(max, d)}.` : r < min ? `The least is ${cash ? usd(min) : num(min, d)}.` : hint || ''; if (c !== v) { v = c; if (!quiet) onInput?.(v); } };
   const read = () => { const t = i.value.replace(/[$,\s]/g, ''); if (t === '') return null; const x = Number(t); return Number.isFinite(x) && /^-?\d*\.?\d*$/.test(t) ? x : null; };
-  i.addEventListener('input', () => { const x = read(); i.classList.toggle('bad', x === null && i.value.trim() !== ''); if (x !== null) take(x); });
+  i.addEventListener('input', () => { const x = read(); const odd = x === null && i.value.trim() !== ''; i.classList.toggle('bad', odd); if (odd) note.textContent = `That is not a number. Keeping ${cash ? usd(v) : show(v)}.`; if (x !== null) take(x); });
   i.addEventListener('blur', () => { i.classList.remove('bad'); i.value = show(v); }); i.addEventListener('focus', () => i.select());
   i.addEventListener('keydown', e => { const m = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0; if (m) { e.preventDefault(); take((v + m * step * (e.shiftKey ? 10 : 1)) / k); i.value = show(v); } if (e.key === 'Enter') i.blur(); });
   const box = h('div.k-field', null, label && h('label', { htmlFor: id, className: hideLabel ? 'k-sr' : '' }, label), h('span.k-box', null, cash && h('i', null, '$'), i, unit && !cash && h('i', null, unit)), note);
@@ -83,6 +83,9 @@ export const confirm = (root, o) => panel(root, { no: 'Go back', yes: 'Yes', ...
 export const explain = (root, title, ...body) => panel(root, { title, body, no: 'Close' });
 export const list = rows => h('dl.k-facts', null, rows.filter(Boolean).map(([a, b, c]) => h('div' + (c ? '.' + c : ''), null, h('dt', null, a), h('dd', null, b))));
 export const card = (title, ...kids) => h('section.k-card', null, title && h('h3', null, title), kids);
+
+// A number that opens to show where it came from: openable(root, text, title, () => body).
+export const openable = (root, text, title, body) => h('button.k-open', { type: 'button', 'aria-label': `${typeof text === 'string' ? text : ''}. Where does this come from?`, onclick: () => explain(root, title, body()) }, text);
 
 // ---- tables ----
 // cols: [{ name, get, right, cls }]. Rows that open something get onRow.
@@ -142,10 +145,10 @@ export function build({ parts, of, fmt = usd, onPart }) {
   return h('div.k-build', null, parts.map(p => { const from = p.v < 0 ? of : x, w = Math.abs(p.v) / top * 100; x += Math.max(0, p.v); return h(onPart ? 'button' : 'div', { type: onPart && 'button', className: p.cls || '', onclick: onPart && (() => onPart(p)), title: p.note || '' }, h('span.k-sn', null, p.name), h('span.k-bar', { 'aria-hidden': 'true' }, h('i', { style: { left: clamp(from / top * 100, 0, 100) + '%', width: Math.min(w, 100) + '%', background: p.color } })), h('b', null, fmt(p.v))); }));
 }
 // Every rehearsal as a dot, so a range is never mistaken for a promise. line: { x, name }
-export function dots({ values, fmt = num, line, height = 74, label, color = 'var(--b)' }) {
-  const a = values.slice().sort((p, q) => p - q), lo = Math.min(a[0], line ? line.x : a[0]), hi = Math.max(a[a.length - 1], line ? line.x : 0), T = ticks(lo, hi, 3);
+export function dots({ values, fmt = num, line, height = 88, label, color = 'var(--b)' }) {
+  const a = values.slice().sort((p, q) => p - q), lo = Math.min(a[0], line ? line.x : a[0]), hi = Math.max(a[a.length - 1], line ? line.x : 0), T = ticks(lo, Math.max(hi, lo + 4), 3);
   return fit(height, (g, w) => { const P = 34, l = T[0], r = T[T.length - 1], X = v => P + (w - 2 * P) * (v - l) / (r - l || 1), bot = height - 25, put = [];
     g.append(s('line', { x1: P - 8, x2: w - P + 8, y1: bot, y2: bot, class: 'k-axis' })); for (const t of T) g.append(s('text', { x: X(t), y: height - 5, class: 'k-t', 'text-anchor': 'middle' }, fmt(t)));
-    for (const v of a) { const x = X(v); let y = bot - 7; while (put.some(p => Math.hypot(p[0] - x, p[1] - y) < 10.5)) y -= 5; put.push([x, y]); g.append(s('circle', { cx: x, cy: Math.max(6, y), r: 5, fill: color, class: 'k-ring' })); }
+    for (const v of a) { const x = X(v); let y = bot - 7; while (put.some(p => Math.hypot(p[0] - x, p[1] - y) < 10.5)) y -= 5; put.push([x, y]); g.append(s('circle', { cx: x, cy: Math.max(24, y), r: 5, fill: color, class: 'k-ring' })); }
     if (line && line.x > 0) add(g, s('line', { x1: X(line.x), x2: X(line.x), y1: 16, y2: bot, class: 'k-ref' }), s('text', { x: clamp(X(line.x), 40, w - 44), y: 13, class: 'k-t', 'text-anchor': 'middle' }, line.name)); return { x: k => X(a[k]), y: k => put[k][1] }; }, label, a.length, k => h('span', null, fmt(a[k])));
 }

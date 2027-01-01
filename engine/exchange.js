@@ -12,6 +12,7 @@ import { rnd, norm, chance } from './rng.js';
 export const K = {
   openAt: 300,            // households needed before the exchange opens (PLAN.md milestone)
   minMonths: 12, minEq: 4000000, minSales: 10000000,   // to list: a year of accounts, $40,000 of equity, $100,000 of yearly sales
+  minFloat: .1,           // a first listing must offer at least this much. Tiny floats are how share prices get pushed about
   fee: .004,              // broker's commission, each side; goes to the bank
   halt: .3,               // a price may not move more than this in one weekly auction
   prem: .05, small: .02, geared: .035, shaky: .02,     // risk premium over the policy rate, and what small, indebted and erratic companies add
@@ -237,10 +238,11 @@ export function canList(S, firm) { const f = has(S.firms, firm) ? S.firms[firm] 
 // Everybody's private offer for the new shares, highest first.
 function soundings(S, f, n, each) { const a = [], id = f.id, T = S.t / 6 | 0; for (const h of S.hh) { if (h.invest === 'none') continue; const free = bal(S, h.id) - Math.max(h.incAvg || 0, 120000) * K.buffer[h.invest] * .8; if (free < 15000) continue; const e = { value: .99, income: .93, trend: 1.06, gossip: 1.08, panic: .9 }[h.invest] * Math.exp(.16 * traitN(h.id + id, T)), l = each * e; a.push({ who: h.id, l, n: Math.floor(free * .4 / (l * (1 + K.fee))) }); } const good = .9 + .15 * (f.brand || 0); a.push({ who: 'w:harbour', l: each * good * 1.02, n: Math.ceil(n * .25) }, { who: 'w:quick', l: each * .97, n: Math.ceil(n * .25) }, { who: 'w:harbour', l: each * good * .93, n: Math.ceil(n * .4) }, { who: 'w:gale', l: each * .9, n: Math.ceil(n * .4) }, { who: 'w:quick', l: each * .84, n: Math.ceil(n * .6) }, { who: 'w:funds', l: each * .74, n: Math.ceil(n * .8) }); return a.filter(o => o.n > 0).sort((p, q) => q.l - p.l || (p.who < q.who ? -1 : 1)); }
 // Sells shares to the public. First time: a listing. Later: an issue. o = { sell: new shares, old: the present owners' shares, min: lowest price in cents, force }
+// Share numbers and the lowest price are in today's shares. If the company splits its shares on the way in, they are converted with it.
 export function list(S, firm, o = {}) {
   const id = typeof firm === 'string' ? firm : firm?.id, f = has(S.firms, id) ? S.firms[id] : null; if (!f || !f.alive) return { ok: false, why: ['There is no such company.'] }; adopt(S); const c = S.ex.co[id], first = !f.listed, can = canList(S, id); if (!can.ok && !o.force) return can;
-  if (first) { const e = value(S, id, { inside: true }).total / f.shares; if (e > 6000) split(S, id, clamp(Math.round(e / 2000), 2, 50), true); }
-  const src = f.kind === 'player' ? 'p' + id : holders(S, id)[0].who, fresh = Math.floor(num(o.sell, 0, first ? f.shares * 1.5 : f.shares * K.issueMax)), old = first ? Math.floor(num(o.old, 0, Math.max(0, f.kind === 'player' ? held(S, src, id) - f.shares * .5 : held(S, src, id) * .7))) : 0, n = fresh + old; if (n < f.shares * .02) return { ok: false, why: ['Too few shares to be worth the paperwork.'] };
+  if (first) { const e = value(S, id, { inside: true }).total / f.shares; if (e > 6000) { const k = clamp(Math.round(e / 2000), 2, 50); if (split(S, id, k, true)) o = { ...o, sell: ok(o.sell) ? o.sell * k : o.sell, old: ok(o.old) ? o.old * k : o.old, min: ok(o.min) ? o.min / k : o.min }; } }
+  const src = f.kind === 'player' ? 'p' + id : holders(S, id)[0].who, fresh = Math.floor(num(o.sell, 0, first ? f.shares * 1.5 : f.shares * K.issueMax)), old = first ? Math.floor(num(o.old, 0, Math.max(0, f.kind === 'player' ? held(S, src, id) - f.shares * .5 : held(S, src, id) * .7))) : 0, n = fresh + old; if (n < f.shares * (first ? K.minFloat : .02)) return { ok: false, why: [first ? `At least ${Math.round(K.minFloat * 100)}% of the company has to be on sale, or one buyer could set the price.` : 'Too few shares to be worth the paperwork.'] };
   const a = accounts(S, f), v = (appraise(S, a).total + owns(S, id)) / f.shares, each = first ? v : Math.min(S.ex.px[id], v * 1.4), book = soundings(S, f, n, each); let sum = 0, top = 0; for (const b of book) { sum += b.n; if (sum >= n * 1.15) { top = b.l; break; } }
   const min = Math.round(num(o.min, 0, 1e9)), disc = first ? K.ipoDisc[0] + (K.ipoDisc[1] - K.ipoDisc[0]) * rnd(S, 'exchange') : K.issueDisc * (1 + n / f.shares), px = Math.max(1, Math.round(Math.min(top, first ? each * 1.05 : S.ex.px[id]) * (1 - disc))), fail = why => { spendBank(S, f, 50000, 'fees', 'fees:listing'); c.last = S.t; say(S, 'shares', `${f.name} went looking for investors and came home without them.`, { firm: id }); return { ok: false, why: [why], offered: px }; };
   if (!top) return fail('Not enough people wanted the shares at any sensible price.'); if (px < min) return fail(`Investors would only pay ${money(px)} a share.`);
@@ -291,7 +293,7 @@ function quarter(S) {
     let each = c.now || 0; c.now = 0;
     if (f.kind !== 'player' && (f.listed || f.ctrl)) {          // firms.js pays the owners of small private firms itself
       const goal = Math.max(0, a.profit / 4) * (K.payRatio[f.kind] ?? .5); c.div = Math.max(0, c.div + K.lintner * (goal - c.div)); if (a.profit <= 0) c.div *= .5; let give = Math.min(c.div, canShare(S, f));
-      const idle = bal(S, id) - 7 * a.out; if (!f.listed && a.n >= 6 && a.out > 0 && idle > 0) give = Math.max(give, Math.min(idle * .3, canShare(S, f)));      // private owners don't leave cash lying about
+      const idle = bal(S, id) - (f.listed ? 5 : 7) * a.out; if (a.n >= 6 && a.out > 0 && idle > 0) give = Math.max(give, Math.min(idle * .3, canShare(S, f)));      // owners don't leave cash lying about
       if (give >= f.shares * .05 && a.n >= 3) each += share(S, f, Math.floor(give)) / f.shares;
     }
     c.yr.push(+each.toFixed(4)); if (c.yr.length > 4) c.yr.shift();

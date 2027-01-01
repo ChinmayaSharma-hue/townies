@@ -9,13 +9,13 @@ Read engine/money.js, books.js, state.js, data.js, rng.js, create.js, month.js f
    the payer has and returns the amount: always use the returned amount. Never write S.acc, f.eq, f.m, p.val, p.stock or L.bal yourself.
 4. Changing jobs or homes: call touch(S). Removing a household: its account must be emptied first, then delete S.acc[id].
 5. Same seed and same decisions give exactly the same town. Don't iterate anything whose order can vary.
-6. Edit only your own files. Work in your own copy of the whole folder (C:/Users/chira/our-town/build/<your id>/, made with
+6. Edit only your own files. Work in your own copy of the whole folder (build/<your id>/, made with
    cp of engine, tests, docs), run tests there (tests/run.py serves its own parent folder), and copy only your finished files back to
    our-town/engine. Look at our-town/engine now and then: when a neighbour's real file lands, take it into your copy and test with it.
 7. A month at 1,000 households must take under about 100 ms in total. Budgets: shop 25, exchange 15, people and homes 15, the rest 15.
 8. Comment the why in plain words: model used, and what number comes from where. Tunable numbers sit together in an exported K = {...}.
 9. Player decisions come from a browser: clamp and check all of them (NaN, negatives, strings, huge, unknown ids, other people's products).
-10. Keep scripts under about a minute, run at most 4 browsers at once, close them. PY path is in tests/run.py. Don't install anything.
+10. Keep scripts under about a minute, run at most 4 browsers at once, close them. Run tests with python3 tools/dev.py test FILE, or directly in Node. Don't install anything.
 
 ## Who owns what
 | id | files | job |

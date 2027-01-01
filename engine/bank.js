@@ -17,7 +17,7 @@ export const K = {
   weight: { mortgage: .5, bond: .2, firm: 1, overdraft: 1, household: 1 },            // capital each kind of loan needs (Basel-like)
   capMin: .05, capGood: .095, capRich: .14,                                          // capital / weighted loans: no new lending below min, pays its owners above rich
   cover: 2.4, plantLoan: .55, landLoan: .72, stockLoan: .3, startLoan: .7,           // what a firm can borrow against
-  payShare: .33, deposit: .1, mortgageMonths: 300, runCost: .003,                    // a mortgage may take a third of take-home pay
+  payShare: .33, deposit: .1, mortgageMonths: 300, runCost: .01,                    // a mortgage may take a third of take-home pay
   lateFirm: 3, lateHome: 6, lateOther: 4,
 };
 const B = S => (S.bank.x ||= { base: S.bank.rate, want: S.bank.rate, dep: .012, margin: 0, prof: [], note: '', inj: 0, out: 0, lost: 0, record: {} });

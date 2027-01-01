@@ -2,7 +2,7 @@
 // shelf: freeze a one-year-old town and ask the shop's own model what 1, 2, 4, 8 identical products would sell, and who loses the sales.
 // play: whole matches where A makes n copies in one category, or n different things, against the same rival.
 import * as B from '/engine/bots.js'; import { runMonth, wealth } from './lib.js';
-export default async (E, log, arg = {}) => { E.shop.K.dup = arg.dup || 0; const { mode = 'shelf', seeds = [1], months = 24, ns = [1, 2, 4, 8], cats = E.data.CK, households } = arg, out = [], opt = households ? { households } : {};
+export default async (E, log, arg) => { arg ||= {}; if (arg.dup !== undefined) E.shop.K.dup = arg.dup; const { mode = 'shelf', seeds = [1], months = 24, ns = [1, 2, 4, 8], cats = E.data.CK, households } = arg, out = [], opt = households ? { households } : {};
   if (mode === 'shelf') { for (const seed of seeds) { const S = E.create(seed, opt), a = B.player('climber', 'A', seed), b = B.player('banker', 'B', seed); for (let m = 0; m < 12; m++) runMonth(E, S, { A: a.plan(S), B: b.plan(S), council: B.POLICIES.balanced(S), orders: [] });
       const src = JSON.stringify(S); for (const c of cats) { const row = { seed, c, share: [], from: null }; let base = null; const who = (Z, p) => p.firm === 'A' ? (p.clone ? 'mine' : 'my others') : p.firm === 'imp' || /^w:/.test(p.firm) ? 'imports' : 'other local shops';
         for (const n of ns) { const Z = JSON.parse(src), f = Z.firms.A; for (const id of f.products.slice()) if (Z.products[id].cat === c) { delete Z.products[id]; f.products.splice(f.products.indexOf(id), 1); } const u = E.data.CATS[c], got = {};

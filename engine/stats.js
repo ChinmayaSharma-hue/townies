@@ -11,10 +11,11 @@ import { rateOf } from './bank.js';
 export const K = {
   years: 4, charge: .1,                    // a firm is worth what it owns plus 4 years of profit above a 10% return on that
   keep: 240, pass: 70,
-  weight: { growth: 25, work: 20, mood: 20, purse: 15, rent: 10, care: 10 },
+  weight: { growth: 35, work: 20, mood: 15, purse: 10, rent: 10, care: 10 },      // a town that stands still can't reach the pass mark, however pleasant it is
+  grow: [[150, .7], [400, .6], [900, .35], [1e9, .1]],                          // how much bigger the town should get in a year, by its size in January
 };
 // Payments across the town line, by the part of the tag before ':'. Anything not listed is trade in goods and services.
-const INCOME = ['wage', 'interest', 'dividend', 'rent', 'founder', 'repairs>'], GIFT = ['pension', 'grant', 'tax', 'moved-in', 'moved-out', 'inherit', 'deal-penalty'], CAPITAL = ['start>', 'bond', 'issue', 'shares', 'buyback', 'plant-sale', 'repossession', 'house', 'wind-up', 'winding-up', 'guarantee', 'owner-in', 'owners-top-up', 'rescue', 'mystery-investor'];
+const INCOME = ['wage', 'interest', 'dividend', 'rent', 'founder', 'repairs>'], GIFT = ['national-tax', 'pension', 'grant', 'tax', 'moved-in', 'moved-out', 'inherit', 'deal-penalty'], CAPITAL = ['start>', 'build>', 'bond', 'issue', 'shares', 'buyback', 'plant-sale', 'repossession', 'house', 'wind-up', 'winding-up', 'guarantee', 'owner-in', 'owners-top-up', 'rescue', 'mystery-investor'];
 // Outside owners paying for repairs here is set against their rent ('repairs>' = inward only). Money that starts a firm is capital coming in, but the machines it buys are an import.
 const sortOf = (t, i) => i && INCOME.includes(t + '>') ? 'income' : i && CAPITAL.includes(t + '>') ? 'capital' : INCOME.includes(t) ? 'income' : GIFT.includes(t) ? 'gift' : CAPITAL.includes(t) ? 'capital' : 'trade';
 const X = S => (S.st ||= { px: {}, raw: {}, rent: 0, cpi: 100, level: 1, res: null, start: {}, goals: null, years: [], opened: [], out: 0 });
@@ -35,7 +36,7 @@ export const created = (S, f) => companyValue(S, f) - f.cap;
 
 // ---- town goals, set each January to fit the town's size --------------------------------------------------------------
 export function setGoals(S) {
-  const n = S.hh.length, sp = S.speed ?? 1, g = 1 + sp * (n < 400 ? .85 : .6); X(S).goals = { year: Math.floor(S.t / 12) + 1, from: n, homes: Math.max(n, R(n * g / 5) * 5), work: n < 150 ? .06 : .05, mood: 64, purse: 1, rent: .3, care: .9 };
+  const n = S.hh.length, sp = S.speed ?? 1, g = 1 + sp * K.grow.find(x => n < x[0])[1]; X(S).goals = { year: Math.floor(S.t / 12) + 1, from: n, homes: Math.max(n, R(n * g / 5) * 5), work: n < 150 ? .06 : .05, mood: 64, purse: 1, rent: .3, care: .9 };
   return S.st.goals;
 }
 // 0 to 1 for each goal, and the total out of 100.
@@ -63,11 +64,11 @@ export function record(S) {
   const bankOut = S.bank.x?.out || 0, ri = F['reserve-interest'] || 0, resc = S.bank.x?.inj || 0, dRes = S.bank.reserves - x.res, unknown = dRes - bp.trade - bp.income - bp.gift - bp.capital + bankOut - ri - resc, miss = first ? 0 : unknown; x.res = S.bank.reserves;      // the first month has nothing to compare with
   // GDP by income: value added by firms, public and bank pay, taxes on imports and building, and housing: rents (and what owner-occupiers
   // save by not paying any), less repairs.
-  const pub = F['wage:public'] || 0, bw = F['wage:bank'] || 0, tariff = F['tax:tariff'] || 0, townFees = (F.licence || 0) + (F['lot-fee'] || 0), hhRent = (F.rent || 0) + (F['rent:away'] || 0), land = S.firms.land?.m || {};
+  const pub = F['wage:public'] || 0, bw = F['wage:bank'] || 0, tariff = F['tax:tariff'] || 0, townFees = (F.licence || 0) + (F['lot-fee'] || 0), hhRent = (F.rent || 0) + (F['rent:away'] || 0), shopRent = F['rent:shop'] || 0, land = S.firms.land?.m || {};
   let shopAll = 0, billAll = 0, shopImp = 0; for (const c of CK) shopImp += F['import:' + c] || 0; const importTax = Math.max(0, (F['tax:sales'] || 0) - (taxLine - (S.council.x?.firmTax || 0)));      // sales tax people paid directly on things bought from away
   const spent = S.last.spent || {}; for (const k in spent) if (BILLS[k]) billAll += spent[k]; else shopAll += spent[k];
-  const fixHome = Math.max(0, (F.repairs || 0) - Math.max(0, -(land.fees || 0) - (F['lot-fee'] || 0))), rentFirm = land.sales || 0;
-  const gdpI = va + pub + bw + tariff + importTax + townFees + imputed + hhRent - rentFirm - fixHome + (F.clearance || 0) + (F['fees:listing'] || 0);
+  const fixHome = Math.max(0, (F.repairs || 0) - Math.max(0, -(land.fees || 0) - (F['lot-fee'] || 0))), rentFirm = Math.max(0, (land.sales || 0) - (S.firms.land ? shopRent : 0));      // rents from homes only: a shop's rent is already a cost on its own books
+  const gdpI = va + pub + bw + tariff + importTax + townFees + imputed + hhRent - rentFirm - fixHome + (F.clearance || 0) + (F['fees:listing'] || 0) + (F.lodger || 0);
   // GDP by spending: what people, the town and firms bought, plus exports, less imports.
   const C = shopAll + billAll + hhRent + imputed + (F.study || 0) + bw, G = pub + (F.supplies || 0) + (F.upkeep || 0) - (b['in:fees'] || 0), dStock = stock - (x.stock ?? 0), invest = (F.plant || 0) + (F.build || 0) + sumF(S, 'works') + sumF(S, 'project') + (b['out:start'] || 0) + dStock; x.stock = stock;
   const gdpS = C + G + invest + ex - im;
@@ -76,9 +77,9 @@ export function record(S) {
   for (const id in S.products) { const p = S.products[id]; if (!p.price) continue; const v = p.price / (.6 + .08 * p.q), was = x.px[id], sold = p.firm.charCodeAt(1) === 58 ? (F['import:' + p.cat] || 0) / p.price : p.sold || 0; nx[id] = v; raw[id] = p.price; if (was && sold > 0) { const c = (cat[p.cat] ||= [0, 0]), w = sold * p.price; c[0] += w * Math.log(v / was); c[1] += w; } if (x.raw[id] && p.firm[1] !== ':') { seen++; const ch = p.price / x.raw[id] - 1; if (Math.abs(ch) > .002) { moved++; if (ch < 0) cuts++; sizes.push(Math.abs(ch)); } } }
   x.px = nx; x.raw = raw; const ri1 = rentQ ? rentSum / rentQ : 0, add = (lg, w) => { num += lg * w; den += w; }; for (const c in cat) add(cat[c][0] / cat[c][1], spent[c] || cat[c][1]); if (x.rent) add(Math.log(ri1 / x.rent), hhRent + imputed); x.rent = ri1; add(Math.log((S.world.level || 1) / x.level), billAll); x.level = S.world.level || 1;
   x.cpi *= Math.exp(den ? num / den : 0); const back = S.stats[S.stats.length - 12], m0 = S.stats.length, infl = back ? x.cpi / back.cpi - 1 : m0 > 2 ? Math.pow(x.cpi / 100, 12 / (m0 + 1)) - 1 : S.world.infl; sizes.sort((p, q) => p - q);
-  const spentAll = shopAll + billAll + hhRent + (F['interest:mortgage'] || 0) + fixHome, take = S.hh.reduce((a, h) => a + h.inc, 0), homesN = S.homes.length, wage = avgWage(S), bank = S.bank.x || {};
+  const spentAll = shopAll + billAll + hhRent + (F['interest:mortgage'] || 0) + fixHome, earns = h => h.inc + (h.mem?.own || 0), take = S.hh.reduce((a, h) => a + earns(h), 0), homesN = S.homes.length, wage = avgWage(S), bank = S.bank.x || {};
   const openJobs = P.vac ?? 0, mid = a => a.length ? a[a.length >> 1] : 0, order = S.hh.map((h, i) => i).sort((p, q) => inc[p] - inc[q]), fifths = { saving: [], food: [], income: [] };
-  { const mi = {}; for (const L of S.bank.loans) if (L.kind === 'mortgage') mi[L.who] = (mi[L.who] || 0) + L.bal * rateOf(S, L) / 12; for (let q = 0; q < 5; q++) { let a = 0, e = 0, f = 0; for (let i = Math.floor(q * n / 5); i < Math.floor((q + 1) * n / 5); i++) { const h = S.hh[order[i]]; a += h.inc; let s = (h.tenure === 'rent' && rentOf[h.id] || 0) + (mi[h.id] || 0); for (const k in h.spent) s += h.spent[k]; e += s; f += h.spent.food || 0; } fifths.saving.push(r4(a ? 1 - e / a : 0)); fifths.food.push(r4(e ? f / e : 0)); fifths.income.push(R(a / Math.max(1, n / 5))); } }
+  { const mi = {}; for (const L of S.bank.loans) if (L.kind === 'mortgage') mi[L.who] = (mi[L.who] || 0) + L.bal * rateOf(S, L) / 12; for (let q = 0; q < 5; q++) { let a = 0, e = 0, f = 0; for (let i = Math.floor(q * n / 5); i < Math.floor((q + 1) * n / 5); i++) { const h = S.hh[order[i]]; a += earns(h); let s = (h.tenure === 'rent' && rentOf[h.id] || 0) + (mi[h.id] || 0); for (const k in h.spent) s += h.spent[k]; e += s; f += h.spent.food || 0; } fifths.saving.push(r4(a ? 1 - e / a : 0)); fifths.food.push(r4(e ? f / e : 0)); fifths.income.push(R(a / Math.max(1, n / 5))); } }
   const rec = {
     t: S.t, hh: n, pop, kids, old, mood: +(mood / (n || 1)).toFixed(2),
     gdp: R(gdpI), gdpSpend: R(gdpS), gap: r4(gdpI ? (gdpS - gdpI) / gdpI : 0), consumption: R(C), government: R(G), investment: R(invest), exports: R(ex), imports: R(im), openness: r4(gdpI ? im / gdpI : 0),

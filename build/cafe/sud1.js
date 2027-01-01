@@ -1,3 +1,4 @@
+// Makes sudokus at every level, checks each has one answer and that every hint agrees with it. Run with run.py and sud.html.
 const out=[]; 
 for(let L=1;L<=5;L++){ const ts=[],h={},cl=[],tr=[]; let bad=0; const end=performance.now()+6000; let k=0;
  for(;k<60&&performance.now()<end;k++){const t=performance.now(); const p=S.makeNow('t'+k,L); ts.push(performance.now()-t); h[p.hardest]=(h[p.hardest]||0)+1; cl.push(p.clues); tr.push(p.tries);

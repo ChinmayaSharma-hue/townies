@@ -6,19 +6,19 @@ Names come from ctx.names; never write real names in code. No economy code here:
 
 ## A place
 web/places/<id>.js:  export default { id, name, line, open(root, ctx) { ...; return () => {/* stop timers, sound, listeners */} } }
-web/places/<id>.css: every rule starts with .p-<id>, every keyframe with <id>-. Plain JS, CSS, SVG, canvas. No libraries, no network, no image files.
+web/places/<id>.css: every rule starts with .p-<id>, every keyframe with <id>-. Plain JS, CSS, SVG, canvas. No libraries (web/town3d/ alone uses Three.js), no network, no image files.
 ctx = { me, other, names, close(), now() use instead of Date.now(), event(type, data) tell the town something happened ('sudoku.won', 'play.performed', with who and how well), sound,
   store: get(key) now, set(key, value), patch(key, fn), on(key, fn) -> off, keys(prefix), remove(key), mine: {get,set,on} only this player can read these,
   live: send(topic, data), on(topic, fn), here() -> who has the page open, onHere(fn) }
 Start every key with your id ('cafe:sudoku:2027-01-02'). Values are JSON under 100 KB each. Shared keys can be written by both at once: use patch and make it safe to run twice.
-Look at it with:  PY tools/shot.py <id> out.png 1280 640 "js"   (see the top of that file; --two="js" opens the second player)
-PY = C:/Users/chira/AppData/Local/Temp/claude/s/121203069517/scratchpad/venv/Scripts/python.exe
+Look at it with:  python3 tools/dev.py shot <id> out.png 1280 640 "js"   (see the top of that file; --two="js" opens the second player)
+Set up once with python3 tools/dev.py setup (README.md).
 
 ## Look
 web/theme.css and web/fonts.css. Flat woodblock travel posters at dusk: big simple shapes, two or three tones each, warm lit windows, deep blue-greens.
 Calm, never glaring white, never metallic. No gradients that shine, no blurred shadows, no emoji, no tracked capitals, no monospace, no slogans. Sentence case. Draw with SVG.
 Text 17px or more. Fits 1280x640 without scrolling, works at 390x780. Real buttons, keyboard works, visible focus, reduced motion respected.
-Extra letters in the fonts: tell the parent which ones, don't change fonts.css.
+Extra letters in the fonts: list them in your HANDOFF.md, don't change fonts.css.
 
 ## Voice
 Warm, dry, specific, funny by being exact. Never cute for its own sake. Never invent memories or facts about the two players. Nothing explicit. No pressure to come back.

@@ -2,7 +2,7 @@
 import { runMonth } from './lib.js';
 export default async (E, log, arg) => {
   const seeds = arg?.seeds || [11, 12, 13], months = arg?.months || 48, R = E.rng, out = [];
-  for (const seed of seeds) { const S = E.create(seed), Z = { seed: seed * 7 + 1, rs: {} }, r = () => R.rnd(Z, 'z'), P = a => a[Math.floor(r() * a.length)];
+  for (const seed of seeds) { const S = E.create(seed, arg?.households ? { households: arg.households } : {}), Z = { seed: seed * 7 + 1, rs: {} }, r = () => R.rnd(Z, 'z'), P = a => a[Math.floor(r() * a.length)];
     const num = () => P([0, 1, -1, NaN, Infinity, -Infinity, 1e15, -1e15, 1e9, .5, '7', 'abc', null, undefined, {}, [], true, 2 ** 53, r() * 1e7, r() * 1e5, r() * 100, r() * 1e7, r() * 1e5, r() * 100, r()]);
     const sane = (a, b) => r() < .75 ? a + r() * (b - a) : num(); const id = a => r() < .8 ? P(a) : P(['zzz', '__proto__', 'constructor', '', null, 5, 'A', 'B', 'CR', 'imp:food', 'town']);
     const towns = Object.keys(E.data.NEIGH), cats = E.data.CK; const maybe = (p, o, k, f) => { if (r() < p) o[k] = f(); };

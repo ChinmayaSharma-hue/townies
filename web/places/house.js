@@ -22,7 +22,7 @@ const START = {
 const TUNES = { 'g-musicbox': [[[12, 1], [16, 1], [19, 1], [24, 2], [19, 1], [21, 1], [17, 1], [12, 2], [11, 1], [14, 1], [19, 1], [12, 3]], .3, 'sine'], gramophone: [[[0, 1.5], [7, .5], [9, 1], [7, 2], [4, 1], [5, 1.5], [4, .5], [2, 1], [7, 3], [null, .5], [9, 1], [11, 1], [12, 3]], .36, 'triangle'], piano: [[[0, .5], [4, .5], [7, .5], [null, .5], [12, 1.5]], .34, 'triangle'], radio: [[[7, .5], [7, .5], [7, 1], [0, 2]], .28, 'sine'], drum: [[[-24, 1], [-24, .5], [-24, .5], [-29, 2]], .3, 'triangle'] };
 
 export default { id: 'house', name: 'The two houses', line: 'Next door to each other, decorated separately.', open(root, ctx) {
-  const { me, other, names, store, live, now } = ctx, K = keeper(), el = h('div', { cls: 'p-house' }); root.append(el);
+  const { me, other, names, store, live, now } = ctx, K = keeper(), el = h('div', { cls: 'p-house' }), stage = h('div', { cls: 'stage' }); el.append(stage); root.append(el);
   const S = { at: 'street', who: me, room: 'front', arrange: false, sel: null, shelf: 'Seats', tab: 'things', undo: [] }, seen = {};
   let data = null, saveT = 0, gifts = {}, won = {}, offRoom = null;
   const front = p => ({ ...FRONTS[p], ...(store.get(`house:${p}:front`) || {}) }), zone = p => p === me ? myZone() : front(p).zone;
@@ -64,12 +64,16 @@ export default { id: 'house', name: 'The two houses', line: 'Next door to each o
       <circle cx="252" cy="150" r="13" fill="#fff5e1"/><text x="252" y="156" text-anchor="middle" font-size="16" font-weight="900" fill="#14203a" font-family="Zen Maru Gothic">${p === 'A' ? 1 : 2}</text>
       ${on ? `<path d="M36 204L8 262H148L120 204z" fill="#fbdf9a" opacity=".16"/>` : ''}<rect x="150" y="232" width="170" height="10" fill="#c3b28c"/><rect x="142" y="240" width="186" height="10" fill="#8f8a78"/>${parcels}</g>`;
   }
+  // Draws into the stage only, so an open window or a message on top survives. Focus goes back to the button with the same words.
+  function swap(...kids) { const f = document.activeElement, t = f && stage.contains(f) ? f.textContent : null; stage.replaceChildren(...kids); if (t) [...stage.querySelectorAll('button')].find(b => b.textContent === t)?.focus({ preventScroll: true }); }
+  const outside = () => { if (S.at === 'street') street(); };
+  const lost = x => { console.warn(x); say(el, 'That did not save. Keep this page open and try again.'); };
   function street() {
     const hour = hourAt(now(), myZone()), s = sky(hour), bw = el.clientWidth || 1280, bh = el.clientHeight || 640, tall = bw / bh < 1.1;
-    const W = tall ? 740 : Math.max(1100, 640 * bw / bh), H = W * bh / bw, x0 = 640 - W / 2, y0 = tall ? 540 - H * .5 : 640 - H;
+    const W = tall ? 740 : Math.max(1100, 640 * bw / bh), H = W * bh / bw, x0 = 640 - W / 2, y0 = tall ? 540 - H * .5 : 656 - H;
     const star = s.night ? Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 397) % 1500 - 100}" cy="${(i * 173) % 300 - (tall ? 200 : 0)}" r="${i % 4 ? 1.6 : 2.6}" fill="#fff5e1"/>`).join('') : '';
     const day = hour > 6 && hour < 19, t = day ? (hour - 6) / 13 : ((hour + 5) % 24) / 11, ox = (tall ? 330 : 120) + t * (tall ? 620 : 1040), oy = 220 - Math.sin(t * Math.PI) * 150;
-    el.replaceChildren(h('div', { cls: 'street', html: `<svg viewBox="${x0} ${y0} ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    swap(h('div', { cls: 'street', html: `<svg viewBox="${x0} ${y0} ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect x="-900" y="-1500" width="3200" height="2300" fill="${s.a}"/><path d="M-900 190Q-100 120 500 180T2300 130V900H-900z" fill="${s.b}"/><path d="M-900 300Q100 240 700 290T2300 250V900H-900z" fill="${s.c}"/>${star}<circle cx="${ox}" cy="${oy}" r="38" fill="${s.orb}"/>${day ? '' : `<circle cx="${ox + 15}" cy="${oy - 8}" r="32" fill="${s.a}"/>`}
       <path d="M-900 420Q-200 260 200 380T900 330T2300 400V900H-900z" fill="${s.far}"/><path d="M-900 460Q0 380 500 440T2300 400V900H-900z" fill="${s.mid}"/>
       <g fill="${s.near}"><circle cx="196" cy="390" r="62"/><circle cx="244" cy="432" r="42"/><rect x="190" y="420" width="14" height="90"/><circle cx="1096" cy="376" r="70"/><circle cx="1046" cy="430" r="40"/><rect x="1088" y="420" width="15" height="90"/></g>
@@ -78,7 +82,7 @@ export default { id: 'house', name: 'The two houses', line: 'Next door to each o
       ${houseSVG('A', 320)}${houseSVG('B', 690)}
       <rect x="-900" y="512" width="3200" height="22" fill="#b9ac8f"/><rect x="-900" y="534" width="3200" height="900" fill="#14283f"/>
       <g><rect x="${tall ? 300 : 236}" y="356" width="7" height="156" fill="#14203a"/><path d="M${tall ? 286 : 222} 358l5-30h25l5 30z" fill="${s.lamps ? '#fbdf9a' : '#c6e4e8'}"/><path d="M${tall ? 288 : 224} 328h31l-15-12z" fill="#14203a"/></g></svg>` }),
-      h('div', { cls: 'cards' }, ['A', 'B'].map(p => card(p))));
+      h('button', { cls: 'btn alt leave-town', onclick: () => ctx.close() }, 'Back to town'), h('div', { cls: 'cards' }, ['A', 'B'].map(p => card(p))));
     el.querySelectorAll('[data-house]').forEach(g => g.addEventListener('click', () => enter(g.dataset.house)));
   }
   function card(p) {
@@ -103,20 +107,20 @@ export default { id: 'house', name: 'The two houses', line: 'Next door to each o
     const list = h('div', { cls: 'grid' }, [...GIFTS.filter(g => g !== 'g-note'), 'note'].map(id => h('button', { type: 'button', cls: 'th' + (id === k ? ' on' : ''), 'aria-label': id === 'note' ? 'Just a note' : THINGS[id].name, title: id === 'note' ? 'Just a note' : THINGS[id].name, html: thumb(THINGS[id === 'note' ? 'g-note' : id], null, 66, 56), onclick: ev => { k = id; c = THINGS[id === 'note' ? 'g-note' : id].col; list.querySelectorAll('.th').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); show(); } })));
     const box = step(other);
     const d = sheet(el, 'leave', [h('h2', {}, `Something for ${names[other]}’s step`), h('div', { cls: 'two' }, h('div', {}, list, h('p', { cls: 'small' }, 'These can’t be found in any cupboard. They only exist if someone gives them to you.')), h('div', {}, pic, cols, note, h('div', { cls: 'row' }, go))),
-      box.length ? h('details', {}, h('summary', {}, `Still on the step (${box.length})`), box.map(q => h('div', { cls: 'line' }, h('span', {}, (q.k === 'note' ? 'A note' : THINGS[q.k]?.name || 'A parcel') + ', left ' + dayYear(q.at)), h('button', { cls: 'link', onclick: async ev => { ev.currentTarget.closest('.line').remove(); await store.patch(`house:${other}:step`, v => (v || []).filter(x => x.id !== q.id)); } }, 'Take it back')))) : null], street, 'Leave something');
+      box.length ? h('details', {}, h('summary', {}, `Still on the step (${box.length})`), box.map(q => h('div', { cls: 'line' }, h('span', {}, (q.k === 'note' ? 'A note' : THINGS[q.k]?.name || 'A parcel') + ', left ' + dayYear(q.at)), h('button', { cls: 'link', onclick: async ev => { ev.currentTarget.closest('.line').remove(); await store.patch(`house:${other}:step`, v => (v || []).filter(x => x.id !== q.id)); } }, 'Take it back')))) : null], outside, 'Leave something');
     show();
     async function send() {
       const text = note.value.trim(); if (k === 'note' && !text) { note.focus(); return say(el, 'A note needs a word or two first.'); }
       go.disabled = true; const id = uid(now()), g = { id, from: me, k, c, wrap: wrapC = ['red', 'teal', 'mustard', 'plum', 'leaf'][Math.floor(Math.random() * 5)], at: now(), note: text ? fold(id, text) : '' };
-      await store.patch(`house:${other}:step`, v => [...(v || []).filter(x => x.id !== id), g]); ctx.event('house.gift', { from: me, to: other }); d.close(); say(el, 'Left on the step. Only they can bring it in.');
+      try { await store.patch(`house:${other}:step`, v => [...(v || []).filter(x => x.id !== id), g]); } catch (x) { go.disabled = false; return lost(x); } ctx.event('house.gift', { from: me, to: other }); d.close(); say(el, `Left on the step for ${names[other]} to bring in.`);
     }
   }
   async function bringIn() {
     const g = step(me)[0]; if (!g) return street();
     await store.set(`house:${me}:gift:${g.id}`, { ...g, inAt: now() }); await store.patch(`house:${me}:step`, v => (v || []).filter(x => x.id !== g.id)); await loadGifts(); ctx.event('house.brought', { by: me });
     const w = colour(g.wrap), isNote = g.k === 'note', text = g.note ? unfold(g.id, g.note) : '', t = THINGS[isNote ? 'g-note' : g.k] || THINGS['g-note'];
-    const body = h('div', { cls: 'parcel' }, h('div', { html: isNote ? `<svg width="230" height="160" viewBox="0 0 230 160"><rect x="10" y="12" width="210" height="136" fill="#e0cba0"/><path d="M10 12l105 78L220 12z" fill="#f3e3c3"/><circle cx="115" cy="86" r="20" fill="${w.m}"/></svg>` : `<svg width="230" height="190" viewBox="0 0 230 190"><rect x="20" y="52" width="190" height="130" fill="${w.m}"/><rect x="10" y="40" width="210" height="34" fill="${w.l}"/><path d="M100 40h30v142h-30z" fill="#fff5e1"/><path d="M112 40Q52 -8 58 30Q70 44 112 40zM118 40Q178 -8 172 30Q160 44 118 40z" fill="#fff5e1"/></svg>` }), h('p', {}, `From ${names[g.from]}, left ${dayYear(g.at)}.`), h('button', { cls: 'btn', onclick: open }, isNote ? 'Open it' : 'Unwrap it'));
-    const d = sheet(el, 'open', body, street, 'Something from the step'); body.querySelector('.btn').focus();
+    const body = h('div', { cls: 'parcel' }, h('div', { html: isNote ? `<svg width="230" height="160" viewBox="0 0 230 160"><rect x="10" y="12" width="210" height="136" fill="#e0cba0"/><path d="M10 12l105 78L220 12z" fill="#f3e3c3"/><circle cx="115" cy="86" r="20" fill="${w.m}"/></svg>` : `<svg width="230" height="190" viewBox="0 0 230 190"><rect x="20" y="52" width="190" height="130" fill="${w.m}"/><rect x="10" y="40" width="210" height="34" fill="${w.l}"/><path d="M100 40h30v142h-30z" fill="#d99a2b"/><path d="M112 40Q52 -8 58 30Q70 44 112 40zM118 40Q178 -8 172 30Q160 44 118 40z" fill="#d99a2b"/></svg>` }), h('p', {}, `From ${names[g.from]}, left ${dayYear(g.at)}.`), h('button', { cls: 'btn', onclick: open }, isNote ? 'Open it' : 'Unwrap it'));
+    const d = sheet(el, 'open', body, outside, 'Something from the step'); body.querySelector('.btn').focus();
     function open() {
       body.replaceChildren(h('div', { cls: 'pop', html: isNote ? '' : thumb(t, g.c, 220, 150) }), isNote ? '' : h('h2', {}, t.name), text ? h('blockquote', {}, text) : '', h('p', { cls: 'small' }, `${names[g.from]}, ${dayYear(g.at)}`),
         h('div', { cls: 'row' }, h('button', { cls: 'btn', onclick: async () => { d.close(); await enter(me, 'front'); startArrange(); add(isNote ? 'g-note' : g.k, { g: g.id, c: g.c }); } }, isNote ? 'Pin it up' : 'Put it in the front room'), h('button', { cls: 'btn alt', onclick: () => d.close() }, 'Keep it for later'), step(me).length ? h('button', { cls: 'btn alt', onclick: () => { d.close(); bringIn(); } }, 'Next one') : null));
@@ -133,7 +137,7 @@ export default { id: 'house', name: 'The two houses', line: 'Next door to each o
   }
   const where = () => S.at === 'room' ? S.who + S.room : 'street', tell = () => live.send('house:where', where());
   const save = () => { clearTimeout(saveT); saveT = setTimeout(flush, 350); };
-  function flush() { if (!saveT) return; clearTimeout(saveT); saveT = 0; if (S.who === me && data) store.set(roomKey(me, S.room), data); }
+  function flush() { if (!saveT) return; clearTimeout(saveT); saveT = 0; if (S.who === me && data) Promise.resolve(store.set(roomKey(me, S.room), data)).catch(lost); }
   const mark = () => { S.undo.push(JSON.stringify(data)); if (S.undo.length > 40) S.undo.shift(); };
   const ordered = () => { const z = i => { const t = thing(i.k); if (!t) return -1e4; if (t.where === 'rug') return -1000 + i.y; if (t.where === 'wall') return -500 + (t.shelf === 'Windows' ? -400 : 0); if (i.sit) { const on = data.items.find(q => q.id === i.sit); if (on) return on.y + .5 + i.y / 1e4; } return i.y + (t.where === 'small' ? .3 : 0); }; return [...data.items].sort((a, b) => z(a) - z(b)); };
   const place = (i, t) => { const turn = i.f ? (t.where === 'wall' && t.shelf !== 'Windows' ? ` rotate(${[0, -4, 4][i.f] || 0} ${t.w / 2} 0)` : ` translate(${t.w} 0) scale(-1 1)`) : ''; return `translate(${i.x - t.w / 2} ${i.y - t.h})${turn}`; };
@@ -153,7 +157,7 @@ export default { id: 'house', name: 'The two houses', line: 'Next door to each o
   const whoHere = () => seen[other] && now() - seen[other].t < 11000 && seen[other].w === where();
   function status() { const n = el.querySelector('.status'); if (n) { const z = zone(S.who); n.textContent = (S.who === me ? '' : z ? `It’s ${clock(now(), z)} here. ` : '') + (whoHere() ? `${names[other]} is in the room too.` : S.who !== me ? 'Look, but leave things where they are.' : ''); } }
   function drawRoom() {
-    const mine = S.who === me; el.replaceChildren(h('div', { cls: 'inside' + (S.arrange ? ' arranging' : '') },
+    const mine = S.who === me; swap(h('div', { cls: 'inside' + (S.arrange ? ' arranging' : '') },
       h('header', {}, h('button', { cls: 'btn alt', onclick: toStreet }, 'Back outside'), h('h1', {}, mine ? 'Your house' : `${names[S.who]}’s house`),
         h('nav', { 'aria-label': 'Rooms' }, Object.entries(ROOMS).map(([id, n]) => h('button', { cls: id === S.room ? 'on' : '', 'aria-current': id === S.room ? 'page' : null, onclick: () => enter(S.who, id) }, n))),
         mine ? h('button', { cls: 'btn arr', onclick: () => S.arrange ? endArrange() : startArrange() }, S.arrange ? 'Done' : 'Arrange') : h('button', { cls: 'btn arr', onclick: leave }, 'Leave something')),
@@ -186,12 +190,12 @@ export default { id: 'house', name: 'The two houses', line: 'Next door to each o
   const putAway = () => { mark(); data.items = data.items.filter(q => q.id !== S.sel); data.items.forEach(q => { if (q.sit === S.sel) { delete q.sit; q.y = Math.max(q.y, 440); } }); S.sel = null; changed(); };
   function tools() {
     const box = el.querySelector('.under'); if (!box || !S.arrange) return; const i = data.items.find(q => q.id === S.sel), t = i && thing(i.k);
-    const undo = h('button', { cls: 'btn alt', disabled: !S.undo.length, onclick: () => { data = JSON.parse(S.undo.pop()); S.sel = null; changed(); } }, 'Undo');
+    const undo = h('button', { cls: 'btn alt', disabled: !S.undo.length, onclick: () => { data = JSON.parse(S.undo.pop()); S.sel = null; changed(); panel(); } }, 'Undo');
     if (!t) return box.replaceChildren(h('div', { cls: 'tools' }, h('p', {}, 'Drag anything to move it, or pick something from the cupboard.'), undo));
     box.replaceChildren(h('div', { cls: 'tools' }, h('strong', {}, t.name), h('div', { cls: 'row' },
       h('button', { cls: 'btn alt', onclick: () => { mark(); i.f = t.where === 'wall' && t.shelf !== 'Windows' ? ((i.f || 0) + 1) % 3 : i.f ? 0 : 1; changed(); } }, t.where === 'wall' && t.shelf !== 'Windows' ? 'Tilt' : 'Turn'),
       t.light ? h('button', { cls: 'btn alt', onclick: () => { mark(); i.on = !i.on; changed(); } }, i.on ? 'Light off' : 'Light on') : null,
-      t.gift || t.won ? null : h('button', { cls: 'btn alt', onclick: () => { const { id, sit, ...rest } = i; add(i.k, { ...rest, x: i.x + 60 }); } }, 'Another'), h('button', { cls: 'btn alt', onclick: putAway }, 'Put away'), undo), swatches(i.c || t.col, v => { if (i.c === v) return; mark(); i.c = v; save(); paintRoom(); })));
+      t.gift || t.won ? null : h('button', { cls: 'btn alt', onclick: () => { const { id, sit, ...rest } = i; add(i.k, { ...rest, x: i.x + 60 }); } }, 'Another'), h('button', { cls: 'btn alt', onclick: putAway }, 'Put away'), undo), swatches(i.c || t.col, v => { if (i.c === v) return; mark(); i.c = v; save(); paintRoom(); undo.disabled = false; })));
   }
   function panel() {
     const box = el.querySelector('.panel'); if (!box) return; const tab = (id, n) => h('button', { cls: S.tab === id ? 'on' : '', 'aria-pressed': String(S.tab === id), onclick: () => { S.tab = id; panel(); } }, n), body = h('div', { cls: 'body' });

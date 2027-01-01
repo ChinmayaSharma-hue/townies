@@ -3,15 +3,20 @@
 // L = { v, streets: [{ id, r, a, b, kind, d, name, key }], at: { buildingId: [row, lot, lots wide] }, old: [[row, lot, wide]], plans: [] }
 import { LOTS, GAPS, ROWS, RB, RAIL, LOT, MID, rowY, baseY, railY, toX, toY, engineX, engineY, common, hash, hashS, nearLot, W } from './geo.js';
 // Lots wide. Things with no entry get a default below.
-export const SIZE = { hall: 3, exchange: 3, branch: 2, school: 4, school2: 5, clinic: 3, hospital: 6, university: 7, theatre: 3, library: 3, market: 4, park: 5, siding: 5, bus: 3 };
+export const SIZE = { hall: 3, exchange: 3, branch: 2, school: 4, school2: 5, clinic: 3, hospital: 6, university: 7, theatre: 3, library: 3, market: 4, park: 5, siding: 5, bus: 3,
+  'p:house': 4, 'p:cafe': 2, 'p:post': 2, 'p:work': 2, 'p:theatre': 3, 'p:library': 3 };
+export const PLACES = ['p:cafe', 'p:post', 'p:work', 'p:theatre', 'p:library', 'p:house'];     // doors that are there from the first evening
 const WORKS = { mill: 5, farm: 5, power: 4, build: 4 };
 const ONRAIL = { siding: 1, bus: 1 };
 export const siteKey = s => [s.d, s.x, s.y, s.rooms, s.q].join('|');
+const LANES = 'Tinker Row,Lantern Street,Mole End,Cooper Lane,Half Acre,Thimble Street,Orchard Road,Wren Lane,Saddler Row,Mill Road,Plum Street,Sixpenny Lane,Chapel Row,Heron Street,Damson Road,Bellows Lane,Ferry Street,Nettle Bank,Candle Row,Harvest Road,Rook Lane,Button Street,Weir Road,Marigold Row,Ladder Lane,Clover Street,Tailor Row,Foxglove Road,Anvil Lane,Pear Tree Street'.split(',');
+const laneName = L => { const n = L.streets.length - 8; return LANES[n % LANES.length] + (n >= LANES.length ? ' ' + (['North', 'South', 'East', 'West'][(n / LANES.length | 0) - 1] || 'Far') : ''); };
 const xy = (o, r) => [toX(o.x), toY(o.y)];
 
 function fresh() {
   const L = { v: 1, streets: [], at: {}, old: [], plans: [] }, add = (kind, r, x0, x1, name) => L.streets.push({ id: L.streets.length, r, a: nearLot(r, x0), b: nearLot(r, x1), kind, d: 0, name });
-  add('shop', 8, 1070, 1930, 'High Street'); add('home', 7, 1130, 1880, 'Signal Street'); add('home', 9, 1090, 1840, 'Platform Row'); add('home', 6, 1230, 1790, 'Kettle Lane'); add('home', 10, 1190, 1830, 'Long Acre Road'); add('home', 5, 1310, 1720, 'Back Lane');
+  add('shop', 8, 960, 2040, 'High Street'); add('home', 7, 1130, 1880, 'Signal Street'); add('home', 9, 1090, 1840, 'Platform Row'); add('home', 6, 1230, 1790, 'Kettle Lane'); add('home', 10, 1190, 1830, 'Long Acre Road'); add('home', 5, 1310, 1720, 'Back Lane');
+  add('civic', 9, 1880, 2060, 'Station Green'); add('civic', 4, 1450, 1550, 'Top of the Hill');
   return L;
 }
 // Which street and which building has each lot.
@@ -42,8 +47,13 @@ function onStreet(L, T, n, X, Y, want) {
   return top;
 }
 
+// Which town a saved layout belongs to, so a new game never inherits the last one's streets.
+export const signOf = S => S.seed + ':' + (S.map?.districts?.[0]?.lots || 0);
+export const fitsTown = (S, L) => !!L && L.v === 1 && L.town === signOf(S);
 export function layout(S, prev) {
-  const L = prev && prev.v === 1 ? JSON.parse(JSON.stringify(prev)) : fresh(), T = table(L);
+  const L = fitsTown(S, prev) ? JSON.parse(JSON.stringify(prev)) : fresh(), T = table(L);
+  const behind = (L.t || 0) > S.t;                         // the other browser is a month ahead: add, but take nothing away
+  L.town = signOf(S); L.t = Math.max(L.t || 0, S.t);
   const put = (id, r, i, n) => { L.at[id] = [r, i, n]; for (let k = i; k < i + n; k++) T.full[r][k] = id; };
   const open = (kind, r, a, n, e) => { const s = { id: L.streets.length, r, a, b: a + n - 1, kind, d: null, name: '', ...e }; L.streets.push(s); for (let i = a; i < a + n; i++) T.st[r][i] = s.id; return s; };
   const street = (kind, X, Y, n, e, o) => { let p = field(L, T, n, X, Y, o) || field(L, T, n, X, Y, { ...o, anywhere: 1 }); if (!p && n > 6) { n >>= 1; p = field(L, T, n, X, Y, { anywhere: 1, alone: 1 }); } return p && open(kind, p.r, p.i, n, e); };
@@ -52,9 +62,11 @@ export function layout(S, prev) {
 
   // 1. Things everybody has: the station, the hall.
   if (!has('rail')) rail('rail', 6, MID); if (!has('hall')) { const p = onStreet(L, T, 3, MID - 20, rowY(8, MID), s => s.kind === 'shop' ? 0 : false); if (p) put('hall', p.r, p.i, 3); }
+  for (const id of PLACES) if (!has(id)) { const n = SIZE[id], [x, r, kind] = { 'p:cafe': [1230, 8, 'shop'], 'p:post': [1790, 8, 'shop'], 'p:work': [1040, 8, 'shop'], 'p:theatre': [1930, 9, 'civic'], 'p:library': [2040, 9, 'civic'], 'p:house': [MID, 4, 'civic'] }[id]; const p = onStreet(L, T, n, x, rowY(r, x), s => s.kind === kind && s.r === r ? 0 : false) || onStreet(L, T, n, x, rowY(r, x), s => s.kind === 'shop' ? 0 : false); if (p) put(id, p.r, p.i, n); }
   // 2. Work the council has started, then land it has opened. A street begun as a project becomes the district with the same point.
   const civic = (id, kind, o) => { if (has(id) || kind === 'street' || kind === 'works') return; const n = SIZE[kind] || 3; if (kind === 'highstreet') { if (!L.streets.some(s => s.key === id)) street('shop', MID, rowY(8, MID), 16, { key: id, name: 'Lower High Street' }, { in: .2 }); return; }
-    if (ONRAIL[kind]) return rail(id, n, kind === 'siding' ? 1960 : 1250); const [X, Y] = xy(o); let p = kind === 'branch' || kind === 'exchange' ? onStreet(L, T, n, MID, rowY(8, MID), s => s.kind === 'shop' ? 0 : false) : null;
+    if (ONRAIL[kind]) return rail(id, n, kind === 'siding' ? 1960 : 1250); const [X, Y] = xy(o); const pi = L.plans.findIndex(q => q.kind === kind && q.x === o.x && q.y === o.y); if (pi >= 0) { const q = L.plans.splice(pi, 1)[0]; let ok = true; for (let i = q.a; i <= q.b; i++) if (T.st[q.r][i] >= 0 || T.full[q.r][i]) ok = false; if (ok) { const s = open('civic', q.r, q.a, q.b - q.a + 1, { key: id, name: '' }); return put(id, s.r, s.a, n); } }
+    let p = kind === 'branch' || kind === 'exchange' ? onStreet(L, T, n, MID, rowY(8, MID), s => s.kind === 'shop' ? 0 : false) : null;
     if (!p) { const s = street('civic', X, Y, n, { key: id, name: '' }, { tight: 1, in: kind === 'theatre' || kind === 'library' || kind === 'market' ? 1.6 : kind === 'university' ? .3 : .8 }); if (s) p = { r: s.r, i: s.a }; } if (!p) return; put(id, p.r, p.i, n);
     if (kind === 'university' && p.r > 0) { const a = nearLot(p.r - 1, LOTS[p.r][p.i]), b = nearLot(p.r - 1, LOTS[p.r][p.i + n - 1]); for (let i = a; i <= b; i++) if (!T.full[p.r - 1][i] && T.st[p.r - 1][i] < 0) put('green:' + id + ':' + i, p.r - 1, i, 1); } };
   const land = (o, works) => { const key = o.x + ',' + o.y; let s = L.streets.find(s => s.key === key && s.d === null); if (s) return s; const pi = L.plans.findIndex(p => p.x === o.x && p.y === o.y), p = L.plans[pi];
@@ -63,9 +75,9 @@ export function layout(S, prev) {
   for (const p of C.projects || []) if (p.kind === 'street' || p.kind === 'works') land(p, p.kind === 'works'); else civic(p.id, p.kind, p);
   for (const d of M.districts || []) if (d.id !== 0 && !L.streets.some(s => s.d === d.id)) { const s = land(d, d.zone === 'works'); if (s) { s.d = d.id; s.name = d.name; } }
   for (const p of M.places || []) civic(p.id, p.kind, p);
-  if (!has('exchange') && (people.length >= 300 || firms.some(f => f.listed))) civic('exchange', 'exchange', { x: 50, y: 48 });
+  if (!has('exchange') && (S.ex?.on || people.length >= 300 || firms.some(f => f.listed))) civic('exchange', 'exchange', { x: 50, y: 48 });
   // 3. Firms. A closed shop keeps its building, and the next shop moves in.
-  for (const id in L.at) if (/^(f\d+|[A-Z]{1,2}|mill|farm|power|build|land|grocer|store|tea|paper)$/.test(id) && !(S.firms || {})[id]) { L.old.push(L.at[id]); delete L.at[id]; }
+  if (!behind) for (const id in L.at) if (/^(f\d+|[A-Z]{1,2}|mill|farm|power|build|land|grocer|store|tea|paper)$/.test(id) && !(S.firms || {})[id]) { L.old.push(L.at[id]); delete L.at[id]; }
   const order = f => ({ player: 0, rival: 1, land: 2, shop: 3 })[f.kind] ?? 4;
   for (const f of firms.sort((a, b) => order(a) - order(b))) { if (has(f.id) || f.kind === 'rail') continue; const [X, Y] = xy(f);
     if (f.id === 'tea') { rail('tea', 1, MID + 118); continue; }
@@ -74,17 +86,20 @@ export function layout(S, prev) {
     let p = onStreet(L, T, n, X, n > 1 ? rowY(8, X) : Y, (s, i) => s.kind === 'shop' ? 0 : n === 1 && corner(s, i) ? 170 : false); if (!p) { const s = street('shop', MID, rowY(9, MID), 12, { name: 'Market Street' }, { in: .4 }); if (s) p = { r: s.r, i: s.a }; } if (p) put(f.id, p.r, p.i, n); }
   // 4. Homes being built keep their lot when they are finished.
   const keys = {}; for (const s of S.housing?.sites || []) keys['s:' + siteKey(s)] = s; const fits = id => (s, i) => s.kind !== 'home' || corner(s, i) ? false : s.d === id ? 0 : 1200;
-  const home = (id, o) => { const [X, Y] = xy(o); let p = onStreet(L, T, 1, X, Y, fits(o.d)); if (!p) { const s = street('home', X, Y, 20, { name: 'New Lane' }); if (s) p = { r: s.r, i: s.a + 1 }; } if (p) put(id, p.r, p.i, 1); };
+  const home = (id, o) => { const [X, Y] = xy(o); let p = onStreet(L, T, 1, X, Y, fits(o.d)); if (!p) { const s = street('home', X, Y, 20, { name: laneName(L) }); if (s) p = { r: s.r, i: s.b - s.a > 9 ? s.a + 1 : s.a }; }
+    if (!p) p = onStreet(L, T, 1, X, Y, s => s.kind === 'home' ? 0 : false);                     // nearly full: corners, then any scrap of ground
+    for (const n of [5, 3, 1]) if (!p) { const q = field(L, T, n, X, Y, { anywhere: 1, alone: 1 }); if (q) { open('home', q.r, q.i, n, { name: laneName(L) }); p = q; } }
+    if (!p) p = onStreet(L, T, 1, X, Y, () => 0); if (p) put(id, p.r, p.i, 1); };
   for (const k of homes) if (!has(k.id)) { const sk = 's:' + siteKey(k); if (has(sk) && !keys[sk]) { const a = L.at[sk]; delete L.at[sk]; put(k.id, ...a); } else home(k.id, k); }
-  for (const id in L.at) if (id.startsWith('s:') && !keys[id]) { const [r, i] = L.at[id]; delete L.at[id]; T.full[r][i] = null; } for (const id in keys) if (!has(id)) home(id, keys[id]);
+  if (!behind) for (const id in L.at) if (id.startsWith('s:') && !keys[id]) { const [r, i] = L.at[id]; delete L.at[id]; T.full[r][i] = null; } for (const id in keys) if (!has(id)) home(id, keys[id]);
   return L;
 }
 // A street somebody drew. Kept until the council's project with the same x and y turns up in S.
-export const planStreet = (L, p) => ({ ...L, plans: [...(L.plans || []).filter(q => q.x !== p.x || q.y !== p.y), { x: p.x, y: p.y, r: p.r, a: p.a, b: p.b }].slice(-6) });
+export const planStreet = (L, p) => ({ ...L, plans: [...(L.plans || []).filter(q => q.x !== p.x || q.y !== p.y), { x: p.x, y: p.y, r: p.r, a: p.a, b: p.b, ...(p.kind && p.kind !== 'street' ? { kind: p.kind } : {}) }].slice(-6) });
 // Snap a drawn line to a run of free lots. dir: 1 drawn rightwards, -1 leftwards. Returns null if it can't fit there.
-export function fitStreet(L, r, x, dir, lots, T = table(L)) {
-  const n = lots + 2, xs = LOTS[r]; if (r < 0 || r >= ROWS || !xs) return null; const i = nearLot(r, x); let low = Infinity, a = -1;
-  for (let s = Math.max(0, i - n - 12); s <= Math.min(xs.length - n, i + 12); s++) { let ok = true; for (let k = s; k < s + n; k++) if (T.st[r][k] >= 0 || T.full[r][k]) { ok = false; break; } const c = Math.abs((dir > 0 ? s : s + n - 1) - i); if (ok && c < low) { low = c; a = s; } }
+export function fitStreet(L, r, x, dir, lots, T = table(L), extra = 2) {
+  const n = lots + extra, xs = LOTS[r]; if (r < 0 || r >= ROWS || !xs) return null; const i = nearLot(r, x); let low = Infinity, a = -1;
+  for (let s = Math.max(0, i - n - 12); s <= Math.min(xs.length - n, i + 12); s++) { let ok = true; for (let k = s; k < s + n; k++) if (T.st[r][k] >= 0 || T.full[r][k]) { ok = false; break; } if (ok && !extra && !tightRun(xs, s, n)) ok = false; const c = Math.abs((dir > 0 ? s : s + n - 1) - i); if (ok && c < low) { low = c; a = s; } }
   if (a < 0) return null; const b = a + n - 1, xc = (xs[a] + xs[b]) / 2; return { r, a, b, lots, x: engineX(xc), y: engineY(r), from: xs[a], to: xs[b] };
 }
 export const spot = (L, id) => { const a = L.at[id]; if (!a) return null; const [r, i, n] = a, x = (LOTS[r][i] + LOTS[r][i + n - 1]) / 2; return { r, i, n, x, y: baseY(r, x), w: n * LOT }; };

@@ -1,0 +1,5 @@
+// Same seed and same decisions must give the same town, also when it is saved and reloaded every month, as the players' browsers do. arg: {runs:[[seed, households, months], ...]}
+import * as B from '/engine/bots.js'; import { runMonth } from './lib.js';
+export default async (E, log, arg) => { const bad = []; for (const [seed, households, months] of arg?.runs || [[1, 60, 36], [3, 340, 12]]) {
+  const play = reload => { let S = E.create(seed, { households }); const a = B.player('climber', 'A', seed), b = B.player('trend', 'B', seed); for (let t = 0; t < months; t++) { runMonth(E, S, { A: a.plan(S), B: b.plan(S), council: B.POLICIES.grow(S) }, true); if (reload) S = JSON.parse(JSON.stringify(S)); } return JSON.stringify(S); };
+  const x = play(false); if (x !== play(false)) bad.push(`seed ${seed}, ${households} homes: two runs differ`); if (x !== play(true)) bad.push(`seed ${seed}, ${households} homes: a reloaded town goes its own way`); } if (bad.length) throw new Error(bad.join('\n')); return 'same town every time'; };

@@ -2,7 +2,7 @@
   PY tests/run.py tests/a.test.js tests/b.test.js     run test files; each does:  export default async (E, log, arg) => {...}   (throw = fail)
   PY tests/run.py -e "const S=E.create(1); ...; return x"     run a snippet (E is engine/index.js)
   options:  --arg=JSON (one value passed to every file)   --t=SECONDS (limit, default 60)   -j N (at once, default 5)
-PY = C:/Users/chira/AppData/Local/Temp/claude/s/121203069517/scratchpad/venv/Scripts/python.exe"""
+PY = python3 tools/dev.py test (instead of PY tests/run.py). See README.md."""
 import sys, json, time, pathlib, mimetypes
 from concurrent.futures import ProcessPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent

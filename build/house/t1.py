@@ -1,0 +1,38 @@
+# House: arranging, tables, undo, saving, visiting, presence, gifts, notes, keyboard. Made for 1280x640.
+A.go('house'); B.go('house')
+A.shot('street.png'); check('both lights', 'they’re in' in A.text(), A.text())
+def pos(P, k): return P.js(f"const q=ctx.store.get('house:'+ctx.me+':room:front');return q&&q.items.find(i=>i.k==='{k}')||null")
+A.click('Go in'); A.shot('a-room.png'); A.click('Arrange')
+A.click('Add: Three-legged stool'); A.wait(600); s0 = pos(A, 'stool'); check('stool added', s0)
+def drag(P, name, dx, dy, steps=8, nth=-1):
+    l = P.p.locator(f'.thing[aria-label="{name}"] .hit'); b = (l.last if nth < 0 else l.nth(nth)).bounding_box(); x, y = b['x'] + b['width']/2, b['y'] + b['height']/2
+    P.p.mouse.move(x, y); P.p.mouse.down(); P.p.mouse.move(x+dx, y+dy, steps=steps); P.p.mouse.up(); P.wait(600)
+drag(A, 'Three-legged stool', -200, 10); s1 = pos(A, 'stool'); check('dragged', s1['x'] < s0['x'] - 100, (s0, s1))
+A.click('Turn'); A.click('Plum'); A.wait(500); s2 = pos(A, 'stool'); check('turned and plum', s2.get('f') == 1 and s2['c'] == 'plum', s2)
+A.click('Undo'); A.wait(500); check('undo colour', pos(A, 'stool')['c'] != 'plum'); 
+A.p.get_by_label('Cupboard').select_option('Tables'); A.click('Add: Long table, one wobble'); drag(A, 'Long table, one wobble', 0, 20)
+A.p.get_by_label('Cupboard').select_option('Small things'); names = A.js("return $$('.panel .th').map(b=>b.title)"); print(names)
+A.p.locator('.panel .th').first.click(); A.wait(600)
+d = A.js("return ctx.store.get('house:A:room:front').items.slice(-2)"); print(d)
+t, sm = A.p.locator('.thing[aria-label="Long table, one wobble"] .hit').bounding_box(), A.p.locator(f'.thing[aria-label="{names[0]}"] .hit').bounding_box()
+drag(A, names[0], t['x']+t['width']/2-sm['x']-sm['width']/2, t['y']-sm['y']-sm['height']+14)
+d = A.js("return ctx.store.get('house:A:room:front').items"); lt = next(i for i in d if i['k']=='long'); small = d[-1]; check('stands on table', small.get('sit') == lt['id'], (small, lt))
+A.p.mouse.move(t['x']+30, t['y']+30); A.p.mouse.down(); A.p.mouse.move(t['x']-70, t['y']+30, steps=6); A.p.mouse.up(); A.wait(600)
+d2 = A.js("return ctx.store.get('house:A:room:front').items"); sm2 = next(i for i in d2 if i['id']==small['id']); lt2 = next(i for i in d2 if i['id']==lt['id']); check('travels with table', abs((sm2['x']-lt2['x'])-(small['x']-lt['x']))<2 and lt2['x']!=lt['x'], (small, sm2, lt, lt2))
+A.shot('a-arrange.png')
+A.click('Walls and floor'); A.shot('a-walls.png'); A.p.locator('.panel .grid.wide').first.locator('button').nth(3).click(); A.click('View'); A.p.locator('.views .th').nth(1).click(); A.shot('a-view.png')
+A.click('Done'); A.wait(500); before = A.get('house:A:room:front')
+A.p.locator('.thing[aria-label="Floor lamp"]').press('Enter'); A.wait(600); check('lamp off', not next(i for i in A.get('house:A:room:front')['items'] if i['k']=='floorlamp')['on'])
+A.go('house'); A.click('Go in'); check('reload keeps', len(A.get('house:A:room:front')['items']) == len(before['items'])); A.shot('a-after-reload.png')
+# visiting
+B.click('Visit'); B.wait(600); check('presence', 'is in the room too' in B.text('.status'), B.text('.status')); A.wait(4300); check('presence A', 'is in the room too' in A.text('.status'), A.text('.status')); B.shot('b-visit.png')
+check('no arrange in theirs', B.p.get_by_role('button', name='Arrange').count() == 0)
+n = B.p.locator('.thing').count(); A.click('Arrange'); A.click('Add: Beanbag with no dignity'); A.wait(700); check('visitor sees change', B.p.locator('.thing').count() == n + 1)
+A.p.locator('.thing[aria-label="Beanbag with no dignity"]').press('ArrowLeft'); x1 = None; A.wait(600); x1 = pos(A,'beanbag')['x']; A.p.keyboard.press('ArrowLeft'); A.wait(600); check('arrow keys keep focus', pos(A,'beanbag')['x'] == x1-8, (x1, pos(A,'beanbag'))); A.p.keyboard.press('Delete'); A.wait(600); check('delete', pos(A,'beanbag') is None); A.click('Done')
+# gift
+B.click('Leave something'); B.p.locator('.leave .th').nth(2).click(); B.p.get_by_role('textbox', name='Note').fill('<b>test note</b> & "quotes"'); B.shot('b-leave.png'); B.click('Leave it on the step'); B.wait(500); check('B still in room', B.p.locator('.room').count() == 1); check('message shows', 'Left on the step' in B.text('.say')); print(B.text('.say'))
+B.click('Leave something'); B.p.locator('.leave .th').last.click(); B.click('Leave it on the step'); check('empty note refused', B.p.locator('dialog').count() == 1); B.p.get_by_role('textbox', name='Note').fill('A test note on its own.'); B.click('Leave it on the step'); B.wait(500)
+check('two on step', len(A.get('house:A:step')) == 2); check('note folded', 'test note' not in str(A.get('house:A:step')))
+A.click('Back outside'); A.shot('a-step.png'); A.click('Bring it in'); A.shot('a-parcel.png'); A.click('Unwrap it'); A.shot('a-unwrapped.png'); check('escaped', '<b>test note</b>' in A.text('blockquote'))
+A.click('Next one'); A.wait(600); check('next dialog open', A.p.locator('dialog').count() == 1); A.click('Open it'); A.click('Pin it up'); A.wait(600); check('in room', A.p.locator('.inside.arranging').count() == 1); check('note hung', any(i.get('g') for i in A.get('house:A:room:front')['items'])); check('step empty', A.get('house:A:step') == [])
+A.p.get_by_label('Cupboard').select_option(index=12); A.shot('a-given.png'); A.p.locator('.panel .th').last.click(); A.wait(200); A.click('Done'); A.p.locator('.thing[aria-label*="note" i]').first.click(); A.shot('a-note.png'); check('note reads', A.p.locator('blockquote').count() == 1); A.p.keyboard.press('Escape')
