@@ -1,23 +1,24 @@
 // The host page: opens places, shows the month, and notices when both plans are in. See docs/HOST.md.
-import { localStore } from '/web/store-local.js'; import { makeTown } from '/web/town.js';
+import { makeTown } from '/web/town.js';
 import { month as storyMonth, count as storyCount } from '/web/story/story-view.js'; import { newest } from '/web/story/gazette-view.js'; import { waiting as letters } from '/web/places/post.js';
 const q = new URLSearchParams(location.search), $ = s => document.querySelector(s), placeBox = $('#place'), bars = $('#bars'), over = $('#over');
 const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null)); return e; };
 const MONTHS = ['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February'];
 const PLACES = [['desk', 'Your desk'], ['council', 'Town hall'], ['floor', 'Exchange'], ['gazette', 'Gazette'], ['cafe', 'Cafe'], ['theatre', 'Theatre'], ['house', 'Houses'], ['post', 'Post office'], ['library', 'Library'], ['work', 'Work station']];
 const HOME = 'town3d';   // the main view. 'map' is the flat one, for computers that cannot draw 3D
-const me = q.get('me') === 'B' ? 'B' : 'A', other = me === 'A' ? 'B' : 'A';
-if (!q.get('me')) chooseSeat(); else run();
+// server/home.py writes who is signed in on the page. Without it this is the version for one computer.
+const online = document.documentElement.dataset.me, me = (online || q.get('me')) === 'B' ? 'B' : 'A', other = me === 'A' ? 'B' : 'A';
+if (!online && !q.get('me')) chooseSeat(); else run(online ? await (await import('/web/store-online.js')).onlineStore() : { ...(await import('/web/store-local.js')).localStore(me), now: () => Date.now() });
 
 function chooseSeat() {
   const go = who => { q.set('me', who); location.search = q; };
   over.replaceChildren(h('div', { className: 'h-over' }, h('div', { className: 'h-card' }, h('h1', { textContent: 'Who is this?' }), h('p', { textContent: 'This is the version for one computer. Open the page twice, in two tabs, and pick a different player in each.' }),
     h('div', { className: 'row' }, h('button', { className: 'btn', textContent: 'First player', onclick: () => go('A') }), h('button', { className: 'btn alt', textContent: 'Second player', onclick: () => go('B') })))));
 }
-function run() {
-  const { store, live } = localStore(me), names = () => ({ A: 'Player A', B: 'Player B', ...(store.get('names') || {}) });
+function run({ store, live, now }) {
+  const names = () => ({ A: 'Player A', B: 'Player B', ...(store.get('names') || {}) });
   let shut = null, here = '', turn = 0;
-  const ctx = window.ctx = { me, other, get names() { return names(); }, store, live, sound: null, now: () => Date.now(), close: () => ctx.go(HOME), go: id => { if (location.hash === '#' + id) open(id); else location.hash = id; },
+  const ctx = window.ctx = { me, other, get names() { return names(); }, store, live, sound: null, now, close: () => ctx.go(HOME), go: id => { if (location.hash === '#' + id) open(id); else location.hash = id; },
     event: (type, data) => store.patch('town:events', a => [...(a || []).slice(-199), { id: me + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type, data, by: me, t: town.month }]) };
   const town = ctx.town = makeTown(ctx);
 
@@ -47,7 +48,7 @@ function run() {
     const a = h('input', { maxLength: 24, autocomplete: 'off' }), b = h('input', { maxLength: 24, autocomplete: 'off' }), say = h('p', { className: 'say', role: 'alert' });
     const go = async alone => { const A = a.value.trim(), B = b.value.trim(); if (!A || !B) { say.textContent = 'Both players need a name.'; return; } await store.set('names', { A, B }); await store.set('town:solo', alone); await town.start({ seed: 1 + Math.floor(Math.random() * 1e6) }); };
     over.replaceChildren(h('div', { className: 'h-over' }, h('div', { className: 'h-card' }, h('h1', { textContent: 'The night train is about to arrive' }), h('p', { textContent: 'Sixty households, one mill, and two people with an idea each.' }), h('label', {}, 'First player', a), h('label', {}, 'Second player', b), say,
-      h('div', { className: 'row' }, h('button', { className: 'btn', textContent: 'Start for two', onclick: () => go(false) }), h('button', { className: 'btn alt', textContent: 'Try it alone', onclick: () => go(true) })))));
+      h('div', { className: 'row' }, h('button', { className: 'btn', textContent: 'Start for two', onclick: () => go(false) }), online ? null : h('button', { className: 'btn alt', textContent: 'Try it alone', onclick: () => go(true) })))));
   }
   async function monthDone(S) {
     const t = S.t; let head = ''; try { await storyMonth(ctx); head = (await newest(ctx))?.lead?.head || ''; } catch (e) { console.error(e); } if (t !== town.month) return; drawBars();
